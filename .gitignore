@@ -1,7 +1,12 @@
 node_modules/
-data.json
-data.json.tmp
-data.json.backup-*
+.env
+.env.*
+!.env.example
+*.key
+*.p12
+*.pfx
+data.json*
+public/app.css
 uploads/
 *.log
 .DS_Store

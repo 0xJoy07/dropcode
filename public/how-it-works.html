@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How it works | DropCode</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M7 5.5C12 3 25 2.6 30.5 5.8 35 8.5 36.5 15 35 21.5 33.6 28 30 34 23.5 35.5 17 37 9 35.5 5.8 30.5 2.6 25.5 2.8 12 7 5.5Z' fill='%23176744'/%3E%3Cpath d='M23.5 11.5v12' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Ccircle cx='18.5' cy='19' r='4.8' fill='none' stroke='%23fff' stroke-width='3.2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:ital,wght@0,400;0,700;1,400;1,700&family=Fredoka:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Shantell+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="DropCode home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M7 5.5C12 3 25 2.6 30.5 5.8 35 8.5 36.5 15 35 21.5 33.6 28 30 34 23.5 35.5 17 37 9 35.5 5.8 30.5 2.6 25.5 2.8 12 7 5.5Z" fill="#176744"/>
+        <path d="M23.5 11.5v12" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+        <circle cx="18.5" cy="19" r="4.8" fill="none" stroke="#fff" stroke-width="3.2"/>
+      </svg>
+      <span class="brand-name">dropcode</span>
+      <span class="beta-pill">beta</span>
+      <svg class="brand-dash" viewBox="0 0 120 34" aria-hidden="true"><path d="M4 26 C 22 6, 44 30, 64 14 C 80 2, 96 18, 114 6" fill="none" stroke="#19372b" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 7"/></svg>
+    </a>
+
+    <nav class="topnav" aria-label="Primary">
+      <a class="nav-link is-active" aria-current="page" href="/how-it-works.html">How it works</a>
+      <a class="nav-link" href="/">Receive / Send</a>
+      <a class="nav-link" href="/api.html">API</a>
+    </nav>
+    <div class="topbar-actions">
+      <a class="btn-cta" href="/">Share a file &#8599;</a>
+    </div>
+  </header>
+
+  <main class="page guide">
+    <section class="hero"><div class="hero-main"><h1>How it works</h1></div></section>
+    <section class="walk card" aria-label="Follow a file from sender to recipient">
+      <div class="walk-head">
+        <h2>Pass a file between devices</h2>
+        <button class="btn btn-outline btn-small" id="play" type="button">Pause</button>
+      </div>
+      <div class="diagram" aria-hidden="true">
+        <div class="station">
+          <svg viewBox="0 0 180 132" fill="none">
+            <rect x="21" y="10" width="138" height="99" rx="9"/>
+            <path d="M21 98h138l15 15q1 8-8 8H14q-9 0-8-8l15-15M6 113h168"/>
+            <g class="sheet"><path d="M68 24h29l15 15v45H68zM97 24v15h15M77 51h25m-25 10h25m-25 10h16"/></g>
+          </svg>
+          <strong>Sender</strong><span>sketch.svg</span>
+        </div>
+        <div class="track"><i></i></div>
+        <div class="station">
+          <svg viewBox="0 0 180 132" fill="none">
+            <path d="M48 106a30 30 0 0 1-6-59 44 44 0 0 1 86-4 32 32 0 1 1 5 63Z"/>
+            <g class="lock"><path d="M77 60V48a13 13 0 0 1 26 0v12"/><rect x="69" y="60" width="42" height="32" rx="5"/><path d="M90 71v9"/></g>
+          </svg>
+          <strong>DropCode</strong><div class="mini-code"><b>K</b><b>7</b><b>Q</b><b>M</b></div>
+        </div>
+        <div class="track"><i></i></div>
+        <div class="station">
+          <svg viewBox="0 0 180 132" fill="none">
+            <rect x="54" y="5" width="72" height="122" rx="12"/><path d="M81 15h18m-15 101h12"/>
+            <g class="opened"><path d="M69 37h42v55H69zM77 64l10 10 17-21"/></g>
+          </svg>
+          <strong>Recipient</strong><span id="deviceState">Waiting</span>
+        </div>
+      </div>
+      <div class="walk-steps">
+        <button type="button"><strong>1. Choose</strong>Drop a file or paste a note. Check the preview before sending.</button>
+        <button type="button"><strong>2. Create</strong>Choose an expiry and view limit. Add a password if needed.</button>
+        <button type="button"><strong>3. Share</strong>Send the four characters, copy the link or show the QR code.</button>
+        <button type="button"><strong>4. Open</strong>Enter the code and any password. Preview the file and download it.</button>
+      </div>
+    </section>
+    <section class="lifetime">
+      <div><h2>When does a share disappear?</h2>
+        <p>Choose 10 minutes, an hour, a day or a week. A view limit can end access sooner. You can also delete a share from My Shares on the original device.</p>
+        <p>With burn after read, text disappears from the server on the first successful open. A file stays available to that recipient until download, share expiry or the end of the ten-minute download window.</p>
+      </div>
+      <div class="timeline" aria-label="Example of a ten-minute share">
+        <strong>10 min</strong><div><i></i></div><strong>Expired</strong>
+      </div>
+    </section>
+    <a class="btn btn-dark" href="/">Send or receive a share &#8594;</a>
+  </main>
+  <script type="module" src="/js/how-it-works.js"></script>
+</body>
+</html>

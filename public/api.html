@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API | DropCode</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M7 5.5C12 3 25 2.6 30.5 5.8 35 8.5 36.5 15 35 21.5 33.6 28 30 34 23.5 35.5 17 37 9 35.5 5.8 30.5 2.6 25.5 2.8 12 7 5.5Z' fill='%23176744'/%3E%3Cpath d='M23.5 11.5v12' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Ccircle cx='18.5' cy='19' r='4.8' fill='none' stroke='%23fff' stroke-width='3.2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:ital,wght@0,400;0,700;1,400;1,700&family=Fredoka:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Shantell+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="DropCode home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M7 5.5C12 3 25 2.6 30.5 5.8 35 8.5 36.5 15 35 21.5 33.6 28 30 34 23.5 35.5 17 37 9 35.5 5.8 30.5 2.6 25.5 2.8 12 7 5.5Z" fill="#176744"/>
+        <path d="M23.5 11.5v12" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+        <circle cx="18.5" cy="19" r="4.8" fill="none" stroke="#fff" stroke-width="3.2"/>
+      </svg>
+      <span class="brand-name">dropcode</span>
+      <span class="beta-pill">beta</span>
+      <svg class="brand-dash" viewBox="0 0 120 34" aria-hidden="true"><path d="M4 26 C 22 6, 44 30, 64 14 C 80 2, 96 18, 114 6" fill="none" stroke="#19372b" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 7"/></svg>
+    </a>
+
+    <nav class="topnav" aria-label="Primary">
+      <a class="nav-link" href="/how-it-works.html">How it works</a>
+      <a class="nav-link" href="/">Receive / Send</a>
+      <a class="nav-link is-active" aria-current="page" href="/api.html">API</a>
+    </nav>
+    <div class="topbar-actions">
+      <a class="btn-cta" href="/">Share a file &#8599;</a>
+    </div>
+  </header>
+
+  <main class="page guide">
+    <section class="hero"><div class="hero-main"><h1>DropCode API</h1></div></section>
+    <div class="api-layout">
+      <section aria-label="Endpoints" id="endpoints"></section>
+      <section class="card console">
+        <h2 id="action"></h2>
+        <code id="route"></code>
+        <p id="description"></p>
+        <form id="request" autocomplete="off">
+          <label>Share code<input name="code" required pattern="[a-zA-Z0-9]{4}" maxlength="4" placeholder="K7QM"></label>
+          <label>Text<textarea name="text" rows="4" required maxlength="200000">Hello from DropCode</textarea></label>
+          <label>Language<input name="language" pattern="[a-z]{1,24}" placeholder="plaintext"></label>
+          <label>File<input name="file" type="file" required></label>
+          <label>Expiry<select name="expiryMinutes"><option value="10">10 minutes</option><option value="60" selected>1 hour</option><option value="1440">1 day</option><option value="10080">7 days</option></select></label>
+          <label>Max views<select name="maxViews"><option value="0">Unlimited</option><option value="1">1</option><option value="5">5</option></select></label>
+          <label>Password<input name="password" type="password" minlength="4" autocomplete="new-password" placeholder="At least 4 characters"></label>
+          <label>Access token<input name="token" type="password" required></label>
+          <label>Creator token<input name="creator" type="password" required></label>
+          <button class="btn btn-dark" id="run" type="submit">Send request</button>
+        </form>
+        <div class="output-head"><strong id="status" role="status">Example response</strong><button id="copy" class="link-btn" type="button">Copy cURL</button></div>
+        <pre id="output"></pre>
+        <a id="save" class="link-btn" hidden>Save file</a>
+        <p class="notice">Requests run against this server. Keep tokens private. Copied examples use placeholders for secrets.</p>
+      </section>
+    </div>
+    <section class="reference"><h2>Request formats</h2>
+      <p>Send text and passwords as JSON. Use multipart/form-data for files. Both create routes accept expiryMinutes (10, 60, 1440 or 10080), maxViews (0, 1 or 5), burnAfterRead and password. Burn after read sets maxViews to 1.</p>
+      <p>Expect 201 on creation and 200 on success. Errors return JSON with an error field. Check inputs for 400, passwords for 401, codes or tokens for 404 and payload size for 413. Each route group allows 30 requests per minute per IP. For 429, wait the number of seconds in Retry-After.</p>
+    </section>
+  </main>
+  <script type="module" src="/js/api.js"></script>
+</body>
+</html>
