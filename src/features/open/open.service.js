@@ -1,8 +1,8 @@
 const crypto = require('crypto');
 const { ACCESS_TOKEN_TTL_MS } = require('../../config');
-const { saveData } = require('../../shared/dataStore');
+const { saveShare, deleteShareRecord } = require('../../shared/dataStore');
 const { sha256 } = require('../../shared/crypto');
-const { deleteShare, hasReachedViewLimit } = require('../../shared/share');
+const { hasReachedViewLimit } = require('../../shared/share');
 const { pruneAccessTokens } = require('../../shared/accessTokens');
 
 function publicSharePayload(share, accessToken) {
@@ -23,7 +23,7 @@ function publicSharePayload(share, accessToken) {
 }
 
 // Counts one view, issues a download token for files and removes text shares that hit their limit.
-function completeOpen(share) {
+async function completeOpen(share) {
   const now = Date.now();
   let accessToken = null;
 
@@ -44,9 +44,9 @@ function completeOpen(share) {
   const payload = publicSharePayload(share, accessToken);
 
   if (share.type === 'text' && reachedLimit) {
-    deleteShare(share.code);
+    await deleteShareRecord(share.code, share.__etag);
   } else {
-    saveData();
+    await saveShare(share);
   }
 
   return payload;

@@ -1,39 +1,43 @@
-const { db, saveData } = require('./dataStore');
+const { saveShare, deleteShareRecord, listShares } = require('./dataStore');
 const { removeStoredFile } = require('./fileStore');
 const { isExpired, isBlocked } = require('./share');
 const { pruneAccessTokens } = require('./accessTokens');
 const { attempts } = require('./rateLimit');
 
-function cleanupExpiredShares() {
+function isPreconditionFailure(err) {
+  return err && (err.name === 'BlobPreconditionFailedError' || err.code === 'precondition_failed');
+}
+
+async function cleanupExpiredShares() {
   const now = Date.now();
-  let changed = false;
+  const shares = await listShares();
 
-  for (const [code, share] of Object.entries(db.shares)) {
-    if (isExpired(share, now)) {
-      delete db.shares[code];
-      if (share.type === 'file') removeStoredFile(share.storedName);
-      changed = true;
-      continue;
-    }
-
-    if (share.type === 'file' && isBlocked(share)) {
-      const before = Array.isArray(share.accessTokens) ? share.accessTokens.length : 0;
-      pruneAccessTokens(share, now);
-      if (share.accessTokens.length !== before) changed = true;
-
-      if (share.accessTokens.length === 0) {
-        delete db.shares[code];
-        removeStoredFile(share.storedName);
-        changed = true;
+  for (const share of shares) {
+    try {
+      if (isExpired(share, now)) {
+        await deleteShareRecord(share.code, share.__etag);
+        if (share.type === 'file') await removeStoredFile(share);
+        continue;
       }
+
+      if (share.type === 'file' && isBlocked(share)) {
+        const before = Array.isArray(share.accessTokens) ? share.accessTokens.length : 0;
+        pruneAccessTokens(share, now);
+        if (share.accessTokens.length === 0) {
+          await deleteShareRecord(share.code, share.__etag);
+          await removeStoredFile(share);
+        } else if (share.accessTokens.length !== before) {
+          await saveShare(share);
+        }
+      }
+    } catch (err) {
+      if (!isPreconditionFailure(err)) console.error('Could not clean up share', share.code, err.message);
     }
   }
 
   for (const [ip, entry] of attempts) {
     if (entry.resetAt <= now) attempts.delete(ip);
   }
-
-  if (changed) saveData();
 }
 
 module.exports = { cleanupExpiredShares };

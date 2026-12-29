@@ -51,6 +51,8 @@ All share routes start with `/api/share/`. Errors return JSON with an `error` fi
 | GET | `:code/download?token=TOKEN` | Downloads a file. Append `&preview=1` to preview without triggering final download cleanup |
 | DELETE | `:code` | Requires the creator token in the `x-creator-token` header |
 
+Large browser uploads are sent as 3 MB chunks to `/api/share/chunk`, followed by `POST /api/share/file/complete`. The normal multipart `POST /api/share/file` route remains available for smaller files and API clients.
+
 Both creation routes accept `expiryMinutes`, `maxViews`, `burnAfterRead` and `password`. Successful creation returns HTTP 201 with `code`, `expiresAt` and `creatorToken`. Keep the creator token private.
 
 ```sh
@@ -75,9 +77,11 @@ See [project structure](DROPCODE_STRUCTURE.md) for the module map and lifecycle.
 
 ## Deployment
 
-### Vercel demo
+### Vercel
 
-With `VERCEL=1`, DropCode writes to the instance's temporary directory. Check `/api/limits` for the active storage mode. Shares can disappear on restart or be unavailable on another instance. Use this mode only for demonstrations with disposable data. Uploads are limited to 50 MB, and the hosting platform's request-body limit still applies.
+Connect a **Vercel Blob** store to the project (Storage → Blob). Vercel injects `BLOB_READ_WRITE_TOKEN` (or `BLOB_STORE_ID` with OIDC) and DropCode stores share metadata and uploaded files in Blob, so shares survive restarts and work across instances. Large uploads are split into 3 MB chunks to stay under the serverless request-body limit, and the browser finalizes them into one share.
+
+Without a Blob store, `VERCEL=1` falls back to the instance's temporary directory. Check `/api/limits` for the active storage mode. In that fallback, shares can disappear on restart or be unavailable on another instance, so use it only for demonstrations with disposable data.
 
 ### Persistent hosting
 

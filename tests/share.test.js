@@ -100,6 +100,51 @@ test('download allows preview before final download', async () => {
   assert.equal((await fetch(url)).status, 404);
 });
 
+test('large files upload in chunks and download intact', async () => {
+  const uploadId = 'abcdef0123456789abcdef0123456789';
+  const chunkSize = 3 * 1024 * 1024;
+  const data = new Uint8Array(chunkSize + 11);
+  data.fill(65, 0, chunkSize);
+  data.set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], chunkSize);
+  const chunkCount = 2;
+
+  for (let index = 0; index < chunkCount; index += 1) {
+    const start = index * chunkSize;
+    const chunk = data.slice(start, Math.min(start + chunkSize, data.length));
+    const response = await fetch(base + 'chunk', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'x-upload-id': uploadId,
+        'x-chunk-index': String(index),
+        'x-chunk-count': String(chunkCount)
+      },
+      body: chunk
+    });
+    assert.equal(response.status, 201);
+  }
+
+  const completed = await fetch(base + 'file/complete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      uploadId,
+      chunkCount,
+      originalName: 'large.bin',
+      mime: 'application/octet-stream',
+      maxViews: 1
+    })
+  });
+  assert.equal(completed.status, 201);
+  const { code } = await completed.json();
+  const { accessToken, file } = await (await fetch(base + code)).json();
+  assert.equal(file.size, data.length);
+  const downloaded = new Uint8Array(await (await fetch(base + code + '/download?token=' + accessToken)).arrayBuffer());
+  assert.equal(downloaded.length, data.length);
+  assert.equal(downloaded[0], 65);
+  assert.deepEqual(Array.from(downloaded.slice(chunkSize)), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+});
+
 test('delete requires the creator token', async () => {
   const { code, creatorToken } = await (await post('text', { text: 'ok' })).json();
   const url = base + code;

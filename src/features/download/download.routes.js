@@ -1,18 +1,18 @@
-const fs = require('fs');
 const path = require('path');
 const express = require('express');
-const { UPLOAD_DIR, INLINE_IMAGE_TYPES } = require('../../config');
+const { INLINE_IMAGE_TYPES } = require('../../config');
 const { HttpError } = require('../../shared/httpError');
 const { sha256, safeEqualHex } = require('../../shared/crypto');
 const { deleteShare, hasReachedViewLimit, getLiveShare } = require('../../shared/share');
 const { pruneAccessTokens } = require('../../shared/accessTokens');
+const { storedFileExists, streamStoredFile } = require('../../shared/fileStore');
 const { rateLimit } = require('../../shared/rateLimit');
 
 const router = express.Router();
 
-router.get('/:code/download', rateLimit('download'), (req, res, next) => {
+router.get('/:code/download', rateLimit('download'), async (req, res, next) => {
   try {
-    const share = getLiveShare(req.params.code);
+    const share = await getLiveShare(req.params.code);
     if (share.type !== 'file' || !share.storedName) {
       throw new HttpError(404, 'No share found for that code.');
     }
@@ -24,9 +24,8 @@ router.get('/:code/download', rateLimit('download'), (req, res, next) => {
     const tokenValid = Boolean(tokenHash) && share.accessTokens.some((entry) => safeEqualHex(entry.tokenHash, tokenHash));
     if (!tokenValid) throw new HttpError(404, 'No share found for that code.');
 
-    const filePath = path.join(UPLOAD_DIR, path.basename(share.storedName));
-    if (!fs.existsSync(filePath)) {
-      deleteShare(share.code);
+    if (!(await storedFileExists(share))) {
+      await deleteShare(share.code);
       throw new HttpError(404, 'The shared file is no longer available.');
     }
 
@@ -43,16 +42,18 @@ router.get('/:code/download', rateLimit('download'), (req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
 
-    return res.sendFile(filePath, (err) => {
-      if (err) {
-        if (!res.headersSent) next(new HttpError(404, 'The shared file is no longer available.'));
-        return;
-      }
-      // A maxed-out file share is removed after a real download (previews do not remove it).
-      if (!wantsPreview && hasReachedViewLimit(share)) {
-        deleteShare(share.code);
-      }
-    });
+    try {
+      await streamStoredFile(share, res);
+    } catch (err) {
+      if (!res.headersSent) return next(err);
+      res.destroy(err);
+      return;
+    }
+
+    // A maxed-out file share is removed after a real download (previews do not remove it).
+    if (!wantsPreview && hasReachedViewLimit(share)) {
+      await deleteShare(share.code);
+    }
   } catch (err) {
     return next(err);
   }

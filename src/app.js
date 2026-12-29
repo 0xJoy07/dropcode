@@ -1,6 +1,7 @@
 const express = require('express');
 const { PUBLIC_DIR, MAX_FILE_SIZE, TEMPORARY_STORAGE } = require('./config');
 const { loadData } = require('./shared/dataStore');
+const { cleanupExpiredShares } = require('./shared/cleanup');
 const { errorHandler } = require('./shared/errorHandler');
 
 loadData();
@@ -28,6 +29,19 @@ app.get('/api/health', (req, res) => {
 app.get('/api/limits', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ maxFileSize: MAX_FILE_SIZE, temporaryStorage: TEMPORARY_STORAGE });
+});
+
+app.get('/api/cron/cleanup', async (req, res, next) => {
+  const secret = process.env.CRON_SECRET;
+  if (secret && req.get('authorization') !== 'Bearer ' + secret) {
+    return res.status(401).json({ error: 'Unauthorized.' });
+  }
+  try {
+    await cleanupExpiredShares();
+    return res.json({ ok: true });
+  } catch (err) {
+    return next(err);
+  }
 });
 
 app.use('/api/share', require('./features/create/create.routes'));

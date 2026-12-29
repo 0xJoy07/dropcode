@@ -1,4 +1,4 @@
-import { LANG_INFO, MAX_TEXT_LENGTH, MAX_FILE_SIZE, $, BLOCKED_EXTENSIONS } from '../../shared/config.js';
+import { LANG_INFO, MAX_TEXT_LENGTH, MAX_FILE_SIZE, UPLOAD_CHUNK_SIZE, $, BLOCKED_EXTENSIONS } from '../../shared/config.js';
 import { showToast } from '../../shared/toast.js';
 import { setButtonLoading, byteLength } from '../../shared/format.js';
 import { requestShare } from '../../shared/api.js';
@@ -61,6 +61,57 @@ function clearSendEntry() {
   else dropZone.focus({ preventScroll: true });
 
   if (hadContent) showToast('Send box cleared — add your next text, code, file or image.', 'info');
+}
+
+function createUploadId() {
+  const bytes = new Uint8Array(16);
+  if (globalThis.crypto && typeof globalThis.crypto.getRandomValues === 'function') {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function uploadFileInChunks(file, uploadName, options) {
+  const uploadId = createUploadId();
+  const chunkCount = Math.ceil(file.size / UPLOAD_CHUNK_SIZE);
+  for (let index = 0; index < chunkCount; index += 1) {
+    const start = index * UPLOAD_CHUNK_SIZE;
+    const chunk = file.slice(start, Math.min(start + UPLOAD_CHUNK_SIZE, file.size));
+    const response = await requestShare('chunk', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        Accept: 'application/json',
+        'x-upload-id': uploadId,
+        'x-chunk-index': String(index),
+        'x-chunk-count': String(chunkCount)
+      },
+      body: chunk
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      const error = new Error(data.error || 'Could not upload the file. Please try again.');
+      error.userMessage = true;
+      throw error;
+    }
+  }
+
+  return requestShare('file/complete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      uploadId,
+      chunkCount,
+      originalName: uploadName,
+      mime: file.type || 'application/octet-stream',
+      expiryMinutes: options.expiryMinutes,
+      maxViews: options.maxViews,
+      burnAfterRead: options.burnAfterRead,
+      password: options.password || undefined
+    })
+  });
 }
 
 async function handleShare() {
@@ -128,7 +179,11 @@ async function handleShare() {
 
   try {
     let response;
-    if (isFileMode) {
+    if (isFileMode && sharingFile.size > UPLOAD_CHUNK_SIZE) {
+      response = await uploadFileInChunks(sharingFile, uploadName, {
+        expiryMinutes, maxViews, burnAfterRead, password
+      });
+    } else if (isFileMode) {
       const form = new FormData();
       form.append('file', sharingFile, uploadName);
       form.append('expiryMinutes', String(expiryMinutes));
@@ -190,7 +245,7 @@ async function handleShare() {
     showSuccess(data.code, data.expiresAt, expiryMinutes, { burnAfterRead, maxViews });
     showToast(`Share created! Your code is ${data.code}.`, 'success');
   } catch (err) {
-    showToast('Network error. Could not create the share. Please try again.', 'error');
+    showToast(err.userMessage ? err.message : 'Network error. Could not create the share. Please try again.', 'error');
   } finally {
     setButtonLoading(shareBtn, false);
     if (clearSendBtn) {

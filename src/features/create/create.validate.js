@@ -40,11 +40,16 @@ function parseShareOptions(body) {
   return { expiryMinutes, maxViews, burnAfterRead, password };
 }
 
+function sanitizeFileName(rawName) {
+  const name = String(rawName || '');
+  const cleaned = path.posix.basename(name.replace(/\\/g, '/')).replace(/[\0-\x1f\x7f]/g, '').trim();
+  return cleaned || 'file';
+}
+
 // Busboy reads filename as latin1; browsers send UTF-8 bytes (e.g. Bengali names).
 function fixOriginalName(rawName) {
   const decoded = Buffer.from(String(rawName || ''), 'latin1').toString('utf8');
-  const cleaned = path.posix.basename(decoded.replace(/\\/g, '/')).replace(/\0/g, '').trim();
-  return cleaned || 'file';
+  return sanitizeFileName(decoded);
 }
 
 function isBlockedFileName(name) {
@@ -52,4 +57,4 @@ function isBlockedFileName(name) {
   return BLOCKED_EXTENSIONS.has(ext);
 }
 
-module.exports = { fixOriginalName, isBlockedFileName, parseShareOptions };
+module.exports = { fixOriginalName, sanitizeFileName, isBlockedFileName, parseShareOptions };

@@ -1,13 +1,17 @@
 const { HttpError } = require('./httpError');
-const { db, saveData } = require('./dataStore');
+const { getShare, deleteShareRecord, isBlobNotFound } = require('./dataStore');
 const { removeStoredFile } = require('./fileStore');
 
-function deleteShare(code) {
-  const share = db.shares[code];
+async function deleteShare(code) {
+  const share = await getShare(code);
   if (!share) return;
-  delete db.shares[code];
-  if (share.type === 'file') removeStoredFile(share.storedName);
-  saveData();
+  try {
+    await deleteShareRecord(code, share.__etag);
+  } catch (err) {
+    if (err.name !== 'BlobPreconditionFailedError') throw err;
+    return;
+  }
+  if (share.type === 'file') await removeStoredFile(share);
 }
 
 function normalizeCode(raw) {
@@ -26,15 +30,15 @@ function isBlocked(share) {
   return share.type === 'file' && (share.blocked === true || hasReachedViewLimit(share));
 }
 
-function getLiveShare(rawCode) {
+async function getLiveShare(rawCode) {
   const code = normalizeCode(rawCode);
-  const share = db.shares[code];
+  const share = await getShare(code);
   if (!share) throw new HttpError(404, 'No share found for that code.');
   if (isExpired(share)) {
-    deleteShare(code);
+    await deleteShare(code);
     throw new HttpError(404, 'No share found for that code.');
   }
   return share;
 }
 
-module.exports = { isExpired, isBlocked, getLiveShare, deleteShare, hasReachedViewLimit };
+module.exports = { isExpired, isBlocked, getLiveShare, deleteShare, hasReachedViewLimit, isBlobNotFound };

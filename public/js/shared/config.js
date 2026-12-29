@@ -1,6 +1,7 @@
 const STORAGE_KEY = 'dropcode_my_shares';
 const RECENT_KEY = 'dropcode_recent_codes';
 const MAX_TEXT_LENGTH = 200000;
+const UPLOAD_CHUNK_SIZE = 3 * 1024 * 1024;
 let MAX_FILE_SIZE = 50 * 1024 * 1024;
 export async function loadLimits() {
   try {
@@ -93,4 +94,4 @@ const scrollBehavior = () => (prefersReducedMotion() ? 'auto' : 'smooth');
 
 const BLOCKED_EXTENSIONS = new Set(['exe', 'bat', 'cmd', 'sh', 'msi', 'dll', 'com', 'scr']);
 
-export { $, MAX_FILE_SIZE, $$, MAX_TEXT_LENGTH, BLOCKED_EXTENSIONS, scrollBehavior, IMAGE_PREVIEW_TYPES, LANG_INFO, STORAGE_KEY, EXPIRY_LABELS, RECENT_KEY };
+export { $, MAX_FILE_SIZE, UPLOAD_CHUNK_SIZE, $$, MAX_TEXT_LENGTH, BLOCKED_EXTENSIONS, scrollBehavior, IMAGE_PREVIEW_TYPES, LANG_INFO, STORAGE_KEY, EXPIRY_LABELS, RECENT_KEY };
