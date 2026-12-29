@@ -5,7 +5,7 @@ const created = { code: 'K7QM', expiresAt: '2027-01-01T12:00:00Z', creatorToken:
 const share = { code: 'K7QM', type: 'text', text: 'Hello from DropCode', language: 'plaintext', file: null, accessToken: null, viewCount: 1, maxViews: 0, expiresAt: created.expiresAt };
 const endpoints = [
   ['POST', '/share/text', 'Share text or code', 'Send up to 200,000 characters. Language is optional. Keep the creatorToken if you plan to delete this share.', 'text language expiryMinutes maxViews password', created],
-  ['POST', '/share/file', 'Upload a file', 'Upload one file up to 50 MB. Send the file field as multipart data.', 'file expiryMinutes maxViews password', created],
+  ['POST', '/share/file', 'Upload a file', 'Upload one file up to 50 MB (4 MB on the temporary demo). Send the file field as multipart data.', 'file expiryMinutes maxViews password', created],
   ['GET', '/share/:code', 'Open a share', 'Opening counts as a view. A locked share returns passwordRequired and type. File responses include file metadata and an accessToken.', 'code', share],
   ['POST', '/share/:code/unlock', 'Unlock a share', 'Send the password as JSON. A successful unlock counts as one view.', 'code password', share],
   ['GET', '/share/:code/download', 'Download a file', 'Supply the accessToken as the token query parameter. Downloading can delete a file at its view limit. Add preview=1 for a preview.', 'code token', 'Binary file contents'],

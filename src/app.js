@@ -1,5 +1,5 @@
 const express = require('express');
-const { PUBLIC_DIR } = require('./config');
+const { PUBLIC_DIR, MAX_FILE_SIZE, TEMPORARY_STORAGE } = require('./config');
 const { loadData } = require('./shared/dataStore');
 const { errorHandler } = require('./shared/errorHandler');
 
@@ -23,6 +23,10 @@ app.use(express.json({ limit: '4mb' }));
 
 app.get('/api/health', (req, res) => {
   res.json({ ok: true });
+});
+
+app.get('/api/limits', (req, res) => {
+  res.json({ maxFileSize: MAX_FILE_SIZE, temporaryStorage: TEMPORARY_STORAGE });
 });
 
 app.use('/api/share', require('./features/create/create.routes'));

@@ -1,7 +1,21 @@
 const STORAGE_KEY = 'dropcode_my_shares';
 const RECENT_KEY = 'dropcode_recent_codes';
 const MAX_TEXT_LENGTH = 200000;
-const MAX_FILE_SIZE = 50 * 1024 * 1024;
+let MAX_FILE_SIZE = 50 * 1024 * 1024;
+export async function loadLimits() {
+  try {
+    const response = await fetch('/api/limits', { signal: AbortSignal.timeout(5000) });
+    if (!response.ok) return;
+    const limits = await response.json();
+    if (Number.isSafeInteger(limits.maxFileSize) && limits.maxFileSize > 0) {
+      MAX_FILE_SIZE = limits.maxFileSize;
+    }
+    return limits;
+  } catch {
+    // Keep the page usable if the server is temporarily unavailable.
+    return null;
+  }
+}
 const IMAGE_PREVIEW_TYPES = /^image\/(png|jpe?g|gif|webp|bmp|avif)$/i;
 export function withLanguageExtension(name, example) {
   const ext = example.match(/\.\w+$/)?.[0];

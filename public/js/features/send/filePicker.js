@@ -28,7 +28,7 @@ function clearSelectedFile() {
 function chooseFile(file) {
   if (!file) return;
   if (file.size > MAX_FILE_SIZE) {
-    showToast('File is too large. Maximum size is 50 MB.', 'error');
+    showToast('File is too large. Maximum size is ' + MAX_FILE_SIZE / 1048576 + ' MB.', 'error');
     return;
   }
 

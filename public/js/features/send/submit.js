@@ -75,7 +75,7 @@ async function handleShare() {
       return;
     }
     if (selectedFile.size > MAX_FILE_SIZE) {
-      showToast('File is too large. Maximum size is 50 MB.', 'error');
+      showToast('File is too large. Maximum size is ' + MAX_FILE_SIZE / 1048576 + ' MB.', 'error');
       return;
     }
   } else {

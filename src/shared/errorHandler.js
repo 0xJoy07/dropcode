@@ -1,4 +1,5 @@
 const multer = require('multer');
+const { MAX_FILE_SIZE } = require('../config');
 const { HttpError } = require('./httpError');
 
 function errorHandler(err, req, res, next) {
@@ -10,7 +11,7 @@ function errorHandler(err, req, res, next) {
 
   if (err instanceof multer.MulterError) {
     if (err.code === 'LIMIT_FILE_SIZE') {
-      return res.status(413).json({ error: 'File is too large. Maximum size is 50 MB.' });
+      return res.status(413).json({ error: 'File is too large. Maximum size is ' + MAX_FILE_SIZE / 1048576 + ' MB.' });
     }
     return res.status(400).json({ error: err.message || 'File upload failed.' });
   }

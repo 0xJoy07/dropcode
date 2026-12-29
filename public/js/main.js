@@ -1,4 +1,4 @@
-import { STORAGE_KEY, RECENT_KEY, $$ } from './shared/config.js';
+import { loadLimits, MAX_FILE_SIZE, STORAGE_KEY, RECENT_KEY, $$ } from './shared/config.js';
 import { sanitizeCodePart } from './shared/format.js';
 import { updateSuccessCountdown, resetSendForm } from './features/send/success.js';
 import { fillCode } from './features/receive/codeInput.js';
@@ -76,6 +76,12 @@ function initFromUrl() {
   fillCode(code);
   openShare();
 }
+
+loadLimits().then(limits => {
+  const label = document.querySelector('.drop-sub');
+  label.textContent = 'or browse files up to ' + MAX_FILE_SIZE / 1048576 + ' MB';
+  if (limits?.temporaryStorage) document.getElementById('demoNotice').hidden = false;
+});
 
 // Initial paint
 refreshMyShares();

@@ -54,7 +54,7 @@ function currentLanguage() {
 const EDITOR_HINTS = {
   text: 'Indentation and line breaks are kept exactly as written • up to 200,000 characters.',
   code: 'Rename in either field. A file extension sets the language, or choose one from the menu.',
-  file: 'Files up to 50 MB. Executables and scripts like .exe, .bat or .sh are blocked.',
+  file: 'Executables and scripts like .exe, .bat or .sh are blocked.',
 };
 const NAME_PLACEHOLDERS = {
   text: 'Optional — e.g. meeting notes',
