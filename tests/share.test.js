@@ -122,6 +122,49 @@ test('download and delete hide code existence', async () => {
   }
 });
 
+test('share responses are private and conditional opens return the body they consume', async () => {
+  const created = await post('text', { text: 'draft', filename: 'note.txt', maxViews: 1 });
+  assert.equal(created.status, 201);
+  assert.match(created.headers.get('cache-control'), /no-store/);
+  const result = await created.json();
+  assert.deepEqual(Object.keys(result).sort(), ['code', 'creatorToken', 'expiresAt']);
+  const url = base + result.code;
+  const opened = await fetch(url, { headers: { 'If-None-Match': '*' } });
+  assert.equal(opened.status, 200);
+  assert.equal(opened.headers.get('etag'), null);
+  assert.match(opened.headers.get('cache-control'), /no-store/);
+  assert.equal(opened.headers.get('x-content-type-options'), 'nosniff');
+  const data = await opened.json();
+  assert.equal(data.filename, 'note.txt');
+  assert.equal(data.text, 'draft');
+  assert.equal(data.viewCount, 1);
+  assert.equal(data.creatorToken, undefined);
+  const expired = await fetch(url);
+  assert.equal(expired.status, 404);
+  assert.match(expired.headers.get('cache-control'), /no-store/);
+  assert.deepEqual(Object.keys(await expired.json()), ['error']);
+});
+
+test('locked share challenge exposes only the type and password requirement', async () => {
+  const created = await post('text', { text: 'private', filename: 'private.txt', password: 'test' });
+  const { code } = await created.json();
+  const challenge = await fetch(base + code);
+  assert.match(challenge.headers.get('cache-control'), /no-store/);
+  assert.deepEqual(await challenge.json(), { passwordRequired: true, type: 'text' });
+});
+
+test('excess multipart fields are rejected without retaining an upload', async () => {
+  const uploads = path.join(root, 'uploads');
+  const before = fs.readdirSync(uploads);
+  const form = new FormData();
+  form.append('file', new Blob(['sample']), 'sample.txt');
+  for (let i = 0; i < 9; i++) form.append('field' + i, 'value');
+  const result = await fetch(base + 'file', { method: 'POST', body: form });
+  assert.equal(result.status, 400);
+  assert.equal(typeof (await result.json()).error, 'string');
+  assert.deepEqual(fs.readdirSync(uploads), before);
+});
+
 test('rate limits apply independently to all route groups', async () => {
   const { attempts } = require('../src/shared/rateLimit');
   const { RATE_LIMIT_MAX } = require('../src/config');

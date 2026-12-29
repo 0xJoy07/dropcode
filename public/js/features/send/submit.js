@@ -33,6 +33,13 @@ function hasBlockedExtension(name) {
   return Boolean(match && BLOCKED_EXTENSIONS.has(match[1].toLowerCase()));
 }
 
+// Keep drafts in memory only. Never persist pasted code, files or passwords.
+window.addEventListener('beforeunload', event => {
+  if (!sendText.value && !selectedFile && !Object.values(shareNames).some(name => name.trim())) return;
+  event.preventDefault();
+  event.returnValue = true;
+});
+
 function clearSendEntry() {
   const hadContent = sendText.value.length > 0
     || Boolean(selectedFile)
@@ -94,6 +101,7 @@ async function handleShare() {
 
   const language = currentLanguage();
   const kind = activeTab;
+  const submittedName = shareNames[kind];
   const customName = currentShareName();
   let uploadName = sharingFile ? sharingFile.name : '';
   if (isFileMode && customName) {
@@ -113,7 +121,10 @@ async function handleShare() {
   const maxViews = burnAfterRead ? 1 : Number(getSelectedViews());
 
   setButtonLoading(shareBtn, true, 'Sharing…');
-  if (clearSendBtn) clearSendBtn.disabled = true;
+  if (clearSendBtn) {
+    clearSendBtn.disabled = true;
+    clearSendBtn.title = 'Wait for the upload to finish before clearing.';
+  }
 
   try {
     let response;
@@ -168,13 +179,24 @@ async function handleShare() {
     };
     document.dispatchEvent(new CustomEvent('share-created', { detail }));
 
+    // Keep drafts from the other pane and edits made while the request was in flight.
+    const unchanged = isFileMode ? selectedFile === sharingFile : sendText.value === sharingText;
+    if (isFileMode && unchanged) clearSelectedFile();
+    if (!isFileMode && unchanged) {
+      sendText.value = '';
+      updateEditorGutter();
+    }
+    if (unchanged && shareNames[kind] === submittedName) shareNames[kind] = '';
     showSuccess(data.code, data.expiresAt, expiryMinutes, { burnAfterRead, maxViews });
     showToast(`Share created! Your code is ${data.code}.`, 'success');
   } catch (err) {
     showToast('Network error. Could not create the share. Please try again.', 'error');
   } finally {
     setButtonLoading(shareBtn, false);
-    if (clearSendBtn) clearSendBtn.disabled = false;
+    if (clearSendBtn) {
+      clearSendBtn.disabled = false;
+      clearSendBtn.removeAttribute('title');
+    }
   }
 }
 

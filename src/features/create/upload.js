@@ -9,7 +9,7 @@ const upload = multer({
     destination: (req, file, cb) => cb(null, UPLOAD_DIR),
     filename: (req, file, cb) => cb(null, crypto.randomBytes(16).toString('hex'))
   }),
-  limits: { fileSize: MAX_FILE_SIZE, files: 1 },
+  limits: { fileSize: MAX_FILE_SIZE, files: 1, fields: 8, fieldSize: 4096, parts: 10 },
   fileFilter: (req, file, cb) => {
     file.originalname = fixOriginalName(file.originalname);
     if (isBlockedFileName(file.originalname)) {

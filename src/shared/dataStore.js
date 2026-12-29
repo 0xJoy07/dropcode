@@ -17,7 +17,7 @@ function saveData() {
 
   for (let attempt = 0; attempt < 6; attempt += 1) {
     try {
-      fs.writeFileSync(tmpFile, payload);
+      fs.writeFileSync(tmpFile, payload, { mode: 0o600 });
       fs.renameSync(tmpFile, DATA_FILE);
       return;
     } catch (err) {
@@ -36,7 +36,7 @@ function saveData() {
 }
 
 function loadData() {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true, mode: 0o700 });
 
   if (!fs.existsSync(DATA_FILE)) {
     db.shares = {};

@@ -7,6 +7,18 @@ loadData();
 
 const app = express();
 app.disable('x-powered-by');
+// Opening a share can consume a view. Always return a fresh body, even on conditional GETs.
+app.disable('etag');
+app.use('/api/share', (req, res, next) => {
+  // A wildcard validator can produce a 304 even when ETag generation is disabled.
+  if (req.method === 'GET' && /^\/[a-z0-9]{4}\/?$/i.test(req.path)) {
+    delete req.headers['if-none-match'];
+    delete req.headers['if-modified-since'];
+  }
+  res.set('Cache-Control', 'private, no-store');
+  res.set('X-Content-Type-Options', 'nosniff');
+  next();
+});
 app.use(express.json({ limit: '4mb' }));
 
 app.get('/api/health', (req, res) => {

@@ -27,3 +27,11 @@ Use the latest commit on `main` as the reference for reports. If you found the i
 - **Storage.** Serve only `public/` as static content. Restrict access to `data.json`, temporary files, backups, and `uploads/`. DropCode stores share text and uploaded files without application-level encryption. Expiry does not erase backup copies.
 - **Browser access.** Anyone with a valid code can open an unprotected share. The browser stores creator tokens and recent codes in local storage. Use a trusted browser profile and avoid sharing it with others.
 - **Abuse prevention.** Rate limits run in memory and reset on restart. Check how the proxy forwards client addresses before relying on per-IP limits. Monitor disk space and treat uploaded files as untrusted.
+
+## Operational limits
+
+- **File handling.** Uploads are limited to one file of up to 50 MB, with bounded multipart fields. Extension filtering does not scan for malware. Treat previews and downloads as untrusted content.
+- **Private responses.** Share endpoints send `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. Keep intermediary caches disabled for `/api/share/`. A successful open counts as a view even if the browser discards the response.
+- **Access on disk.** On systems that honor POSIX modes, new metadata files request `0600` and newly created upload directories request `0700`. Check existing paths, backups and Windows access controls separately.
+- **Storage recovery.** Run one server process per data directory. If startup encounters unreadable metadata, it moves the file to `data.json.backup-<timestamp>` and starts with an empty store. Preserve the backup and review it privately before restoring.
+- **Repository hygiene.** Keep live data, uploads, environment files and private keys out of commits. Use synthetic shares for screenshots and demonstrations.

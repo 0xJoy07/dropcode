@@ -145,6 +145,7 @@ function renderMyShares() {
   if (navSharesCount) navSharesCount.textContent = String(activeCount);
   if (clearSharesBtn) {
     clearSharesBtn.disabled = clearBusy || myShares.length === 0;
+    clearSharesBtn.title = clearBusy ? 'Clearing shares...' : myShares.length ? '' : 'No shares to clear.';
     if (!clearBusy) clearSharesBtn.textContent = 'Clear all';
   }
 

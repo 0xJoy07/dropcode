@@ -39,6 +39,7 @@ for (const field of nameFields) {
 editorFileName.addEventListener('focus', () => editorFileName.select());
 
 let activeTab = 'text';
+export let lastEditorTab = 'text';
 
 let gutterLines = 0;
 
@@ -97,6 +98,7 @@ function setActiveTab(tab) {
   picker.close();
   activeTab = TAB_BUTTONS[tab] ? tab : 'text';
   const textMode = isTextMode();
+  if (textMode) lastEditorTab = activeTab;
 
   Object.keys(TAB_BUTTONS).forEach((key) => {
     const button = TAB_BUTTONS[key];

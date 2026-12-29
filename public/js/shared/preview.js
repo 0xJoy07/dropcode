@@ -28,8 +28,12 @@ export function buildCodeView(text, highlightedHtml) {
 const extensions = new Map(Object.entries(LANG_INFO).map(([key, [, name]]) => [name.split('.').pop(), key]));
 const media = { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', avif: 'image/avif' };
 
+const pendingPreviews = new WeakMap();
+
 export function clearPreview(stage) {
   if (!stage) return;
+  pendingPreviews.get(stage)?.abort();
+  pendingPreviews.delete(stage);
   const src = stage.querySelector('[src]')?.src;
   if (src?.startsWith('blob:')) URL.revokeObjectURL(src.split('#')[0]);
   stage.replaceChildren();
@@ -53,10 +57,12 @@ export async function preview(stage, name, mime, source) {
     status.textContent = 'This format has no browser preview.';
     return;
   }
+  const controller = new AbortController();
+  pendingPreviews.set(stage, controller);
   try {
     let blob = source;
     if (typeof source === 'string') {
-      const response = await fetch(source);
+      const response = await fetch(source, { signal: controller.signal });
       if (!response.ok) throw new Error();
       blob = await response.blob();
     }
@@ -88,6 +94,8 @@ export async function preview(stage, name, mime, source) {
     element.src = kind === 'iframe' ? url + '#view=FitH' : url;
     status.replaceWith(element);
   } catch {
-    status.textContent = 'Preview unavailable. Check the file or try again.';
+    if (!controller.signal.aborted) status.textContent = 'Preview unavailable. Check the file or try again.';
+  } finally {
+    if (pendingPreviews.get(stage) === controller) pendingPreviews.delete(stage);
   }
 }

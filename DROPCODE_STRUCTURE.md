@@ -1,189 +1,53 @@
-# DropCode: Project Structure
+# DropCode project guide
 
-A feature-wise layout with one entry point (`src/server.js`), a vanilla JS frontend and Tailwind CSS.
+[Setup](README.md#getting-started) | [API reference](README.md#api-reference) | [Security policy](SECURITY.md)
 
-## Folder structure
+## Browser
 
-```text
-dropcode/
-├── src/
-│   ├── server.js                   # single entry point
-│   ├── app.js                      # middleware, routes, static files
-│   ├── config.js                   # limits, TTLs, paths
-│   ├── features/
-│   │   ├── create/                 # share text and files
-│   │   │   ├── create.routes.js
-│   │   │   ├── create.service.js
-│   │   │   ├── create.validate.js
-│   │   │   └── upload.js
-│   │   ├── open/                   # open and password unlock
-│   │   │   ├── open.routes.js
-│   │   │   └── open.service.js
-│   │   ├── download/
-│   │   │   └── download.routes.js
-│   │   └── delete/
-│   │       └── delete.routes.js
-│   ├── shared/
-│   │   ├── share.js                # lookup, expiry, view limit, delete
-│   │   ├── accessTokens.js
-│   │   ├── dataStore.js            # data.json
-│   │   ├── fileStore.js            # uploads/
-│   │   ├── cleanup.js
-│   │   ├── rateLimit.js
-│   │   ├── errorHandler.js
-│   │   ├── httpError.js
-│   │   └── crypto.js
-│   └── styles/
-│       ├── input.css               # Tailwind imports
-│       └── legacy.css              # old style.css, shrinks over time
-├── public/
-│   ├── index.html
-│   ├── app.css                     # generated, git-ignored
-│   └── js/
-│       ├── main.js
-│       ├── features/
-│       │   ├── send/               # editor.js, filePicker.js, options.js, submit.js, success.js
-│       │   ├── receive/            # codeInput.js, password.js, open.js, viewer.js
-│       │   └── history/            # myShares.js, recentCodes.js
-│       └── shared/                 # api.js, config.js, format.js, icons.js,
-│                                   # toast.js, clipboard.js, qr.js
-├── tests/                          # create, open, download, delete
-├── docs/
-├── uploads/                        # runtime, git-ignored
-├── data.json                       # runtime, git-ignored
-├── package.json
-├── .gitignore
-└── README.md
-```
+`public/index.html` loads `public/js/main.js`, which connects the sharing, receiving and history modules through DOM events. Paths below are relative to `public/js/`.
 
-## Architecture
+| Area | Files | Responsibility |
+| --- | --- | --- |
+| `features/send/` | `editor.js`, `languagePicker.js`, `filePicker.js` | Tabs, synchronized filenames, language selection and file input |
+| `features/send/` | `options.js`, `submit.js`, `success.js` | Expiry, passwords, draft protection, uploads, result card and countdown |
+| `features/receive/` | `codeInput.js`, `open.js`, `password.js`, `viewer.js` | Code entry, unlock, previews and downloads |
+| `features/history/` | `myShares.js`, `recentCodes.js` | Browser storage, deletion and recent code selection |
+| `shared/` | `config.js`, `language.js`, `preview.js`, `api.js` | Extension mapping, highlighting, preview cancellation and requests |
 
-```mermaid
-flowchart TD
-    subgraph Browser["Browser (public/)"]
-        main["main.js"] --> send["features/send"]
-        main --> receive["features/receive"]
-        main --> history["features/history"]
-        send --> api["shared/api.js"]
-        receive --> api
-        history --> api
-    end
+The standalone pages `public/how-it-works.html` and `public/api.html` load their own scripts.
 
-    subgraph Server["Server (src/)"]
-        entry["server.js"] --> app["app.js"]
-        app --> create["features/create"]
-        app --> open["features/open"]
-        app --> download["features/download"]
-        app --> del["features/delete"]
-        create --> shared["shared/"]
-        open --> shared
-        download --> shared
-        del --> shared
-    end
+## Layout
 
-    api -->|"/api/share"| app
-    shared --> data[("data.json")]
-    shared --> uploads[("uploads/")]
-```
+Tailwind reads `src/styles/input.css`, which imports `legacy.css` and `pages.css`. Edit the source styles and run `npm run build` to regenerate `public/app.css`.
 
-**Import rule:** a feature may import from `shared/`, but not from another feature. When features need to talk to each other, `main.js` connects them.
+| Left panel | Right panel | Desktop position of My Shares |
+| --- | --- | --- |
+| Send form | Code entry | Below Receive |
+| Share ready | Received content | Below Share ready |
+| Send form | Received content | Across both columns |
+| Share ready | Code entry | Across both columns |
 
-## Request flows
+At 980 px and below, the cards stack vertically. Check all four states with a long filename and a tall image when changing the grid.
 
-### Create a share
+## Server and storage
 
-```mermaid
-sequenceDiagram
-    participant B as Browser
-    participant C as create
-    participant S as shared
-    B->>C: POST /api/share/text or /file
-    C->>C: Validate input and file type
-    C->>S: Hash password and save share
-    S-->>C: Share record
-    C-->>B: code, expiresAt, creatorToken
-```
+`src/server.js` starts Express and schedules cleanup every minute. `src/app.js` loads storage, mounts routers and serves browser assets. Limits and storage paths live in `src/config.js`.
 
-### Open and download
+| Directory | Responsibility |
+| --- | --- |
+| `src/features/create/` | Validate options, accept uploads, allocate codes and issue creator tokens |
+| `src/features/open/` | Challenge locked shares, verify passwords, count views and issue file access tokens |
+| `src/features/download/` | Validate access tokens and stream file previews or downloads |
+| `src/features/delete/` | Verify creator tokens and remove shares |
+| `src/shared/` | Persistence, cleanup, token handling, rate limits and errors |
 
-```mermaid
-sequenceDiagram
-    participant B as Browser
-    participant O as open
-    participant D as download
-    participant S as shared
-    B->>O: GET /api/share/:code
-    O->>S: Look up share
-    alt Password protected
-        O-->>B: passwordRequired
-        B->>O: POST /api/share/:code/unlock
-    end
-    O->>S: Count view
-    O-->>B: Text, or file info with accessToken
-    opt File share
-        B->>D: GET /api/share/:code/download?token=...
-        D->>S: Check token
-        D-->>B: File
-    end
-```
+## Share lifecycle
 
-### Delete a share
+1. Creation writes metadata to `data.json` and uploaded bytes to `uploads/`. The browser receives the creator token used for deletion.
+2. Opening a locked share returns a password challenge. A successful open or unlock consumes one view.
+3. At the view limit, text is removed immediately. A file stops accepting new opens. An existing valid token can still request a preview or download until expiry.
+4. A completed non-preview download removes a file that has reached its view limit. Cleanup removes expired shares and blocked files with no remaining valid tokens.
 
-```mermaid
-sequenceDiagram
-    participant B as Browser
-    participant D as delete
-    participant S as shared
-    B->>D: DELETE /api/share/:code with x-creator-token
-    D->>S: Verify token and remove share
-    D-->>B: ok
-```
+## Tests
 
-## Migration order
-
-```mermaid
-flowchart LR
-    A["1. API tests"] --> B["2. Split backend"]
-    B --> C["3. Add Tailwind"]
-    C --> D["4. Split frontend JS"]
-    D --> E["5. Move styles to utilities"]
-```
-
-## Setup notes
-
-- Use Node 20 or newer.
-- Install Tailwind with `npm i tailwindcss @tailwindcss/cli`.
-- In `index.html`, load `/app.css` and use `<script type="module" src="/js/main.js"></script>`.
-- Keep `data.json` and `uploads/` at the project root when `server.js` moves into `src/`.
-- Add `public/app.css` and `data.json*` to `.gitignore`.
-- Update the README's "no build step" claim and project structure.
-
-`input.css`:
-
-```css
-@layer theme, base, components, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
-@import "./legacy.css" layer(components);
-@source "../../public";
-```
-
-`package.json` scripts:
-
-```json
-"scripts": {
-  "build": "tailwindcss -i src/styles/input.css -o public/app.css --minify",
-  "prestart": "npm run build",
-  "start": "node src/server.js",
-  "dev:css": "tailwindcss -i src/styles/input.css -o public/app.css --watch",
-  "dev:server": "node --watch src/server.js",
-  "test": "node --test"
-}
-```
-
-## Route protections
-
-
-
-- Create, open/unlock, download and delete each have a separate per-IP rate limit.
-- Download and delete return the same 404 response for unknown codes and invalid tokens.
+`tests/share.test.js` starts the app on a temporary port with isolated storage. It checks creation, password challenges, access limits, download and delete behavior, response headers, multipart cleanup and rate limits.

@@ -3,8 +3,8 @@ import { showToast } from '../../shared/toast.js';
 import { copyText } from '../../shared/clipboard.js';
 import { formatCountdown } from '../../shared/format.js';
 import { drawQr } from '../../shared/qr.js';
-import { resetLanguage, sendCard, sendText, shareNameInput, shareNames, setActiveTab, updateEditorGutter } from './editor.js';
-import { clearSelectedFile } from './filePicker.js';
+import { lastEditorTab, resetLanguage, sendCard, sendText, shareNames, setActiveTab } from './editor.js';
+import { selectedFile } from './filePicker.js';
 import { resetOptions } from './options.js';
 
 const sendForm = $('#sendForm');
@@ -85,21 +85,16 @@ function resetSendForm() {
   pasteHint.hidden = false;
   title.textContent = 'Send';
   subtitle.textContent = 'Choose what to share';
-  sendText.value = '';
-  sendText.scrollTop = 0;
-  updateEditorGutter();
-  clearSelectedFile();
-  Object.keys(shareNames).forEach((key) => { shareNames[key] = ''; });
-  if (shareNameInput) shareNameInput.value = '';
-
-  resetLanguage();
+  if (!sendText.value && !shareNames.code) resetLanguage();
   resetOptions();
-  setActiveTab('text');
+  const editorTab = sendText.value ? lastEditorTab : (shareNames.code ? 'code' : 'text');
+  setActiveTab(selectedFile || shareNames.file ? 'file' : editorTab);
 }
 
 shareAnotherBtn.addEventListener('click', () => {
   resetSendForm();
-  sendText.focus({ preventScroll: true });
+  const target = selectedFile ? $('#removeFileBtn') : shareNames.file ? $('#shareNameInput') : sendText;
+  target.focus({ preventScroll: true });
   if (sendCard && typeof sendCard.scrollIntoView === 'function') {
     sendCard.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
   }
