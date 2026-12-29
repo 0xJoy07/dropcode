@@ -34,6 +34,7 @@ function createShare(fields, options) {
   if (fields.type === 'text') {
     share.text = fields.text;
     share.language = fields.language;
+    if (fields.filename) share.filename = fields.filename;
   } else {
     share.originalName = fields.originalName;
     share.storedName = fields.storedName;

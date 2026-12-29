@@ -1,5 +1,6 @@
 import { highlightCode } from '../../shared/language.js';
-import { IMAGE_PREVIEW_TYPES, LANG_INFO, $, scrollBehavior } from '../../shared/config.js';
+import { preview, clearPreview, buildCodeView } from '../../shared/preview.js';
+import { withLanguageExtension, LANG_INFO, $, scrollBehavior } from '../../shared/config.js';
 import { icon } from '../../shared/icons.js';
 import { showToast } from '../../shared/toast.js';
 import { copyText } from '../../shared/clipboard.js';
@@ -12,8 +13,6 @@ const receivedContent = $('#receivedContent');
 
 let lastReceived = null;
 
-const FILE_ILLUSTRATION = '<svg class="file-illustration" viewBox="0 0 48 56" aria-hidden="true"><path d="M9 5h19l11 11v35H9z" fill="#fffdf8" stroke="#1e1e27" stroke-width="2.4" stroke-linejoin="round"/><path d="M28 5v11h11" fill="#e9e2ff" stroke="#1e1e27" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 28h16M16 35h16M16 42h10" fill="none" stroke="#1e1e27" stroke-width="2.2" stroke-linecap="round"/></svg>';
-
 function handleOpenedShare(code, data) {
   const entry = {
     code: data.code || code,
@@ -24,7 +23,6 @@ function handleOpenedShare(code, data) {
   fillCode(entry.code);
   document.dispatchEvent(new CustomEvent('share-opened', { detail: entry }));
   renderReceived(entry);
-  showToast(`Code ${entry.code} opened.`, 'success');
   if (typeof receivedPanel.scrollIntoView === 'function') {
     receivedPanel.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
   }
@@ -33,6 +31,7 @@ function handleOpenedShare(code, data) {
 function dismissReceived() {
   lastReceived = null;
   if ($('.code-row').dataset.state === 'success') setVerification('idle');
+  clearPreview(receivedContent.querySelector('.file-preview'));
   receivedContent.textContent = '';
   receivedPanel.hidden = true;
 }
@@ -53,30 +52,6 @@ function downloadText(text, filename) {
   } catch (err) {
     showToast('Could not download the text.', 'error');
   }
-}
-
-function buildCodeView(text, highlightedHtml) {
-  const view = document.createElement('div');
-  view.className = 'code-view';
-
-  const lines = text.replace(/\r\n?/g, '\n').split('\n');
-  const gutter = document.createElement('div');
-  gutter.className = 'code-gutter';
-  gutter.setAttribute('aria-hidden', 'true');
-  let numbers = '';
-  for (let i = 1; i <= lines.length; i += 1) numbers += (i === 1 ? '' : '\n') + i;
-  gutter.textContent = numbers;
-
-  const pre = document.createElement('pre');
-  pre.className = 'code-pre';
-  const code = document.createElement('code');
-  code.className = 'hljs';
-  if (typeof highlightedHtml === 'string') code.innerHTML = highlightedHtml;
-  else code.textContent = lines.join('\n');
-  pre.appendChild(code);
-
-  view.append(gutter, pre);
-  return view;
 }
 
 function createWindowBar(iconName, name, metaText, copyPayload) {
@@ -121,32 +96,6 @@ function createWindowBar(iconName, name, metaText, copyPayload) {
   }
 
   return bar;
-}
-
-function createFileStage(name, size, mime) {
-  const stage = document.createElement('div');
-  stage.className = 'file-stage';
-
-  const tpl = document.createElement('template');
-  tpl.innerHTML = FILE_ILLUSTRATION;
-  stage.appendChild(tpl.content.firstElementChild);
-
-  const info = document.createElement('div');
-  info.className = 'file-stage-info';
-
-  const nameEl = document.createElement('span');
-  nameEl.className = 'received-file-name';
-  nameEl.textContent = name;
-
-  const sizeEl = document.createElement('span');
-  sizeEl.className = 'received-file-size';
-  const parts = [formatBytes(Number(size) || 0)];
-  if (mime && mime !== 'application/octet-stream') parts.push(mime);
-  sizeEl.textContent = parts.filter(Boolean).join(' • ') || 'File';
-
-  info.append(nameEl, sizeEl);
-  stage.appendChild(info);
-  return stage;
 }
 
 function createCountdownFoot() {
@@ -203,6 +152,7 @@ function renderReceived(entry) {
   const data = entry.data;
   const code = entry.code;
 
+  clearPreview(receivedContent.querySelector('.file-preview'));
   receivedContent.textContent = '';
 
   const topline = document.createElement('div');
@@ -245,24 +195,10 @@ function renderReceived(entry) {
 
     win.appendChild(createWindowBar(iconName, name, `${formatBytes(size) || '0 B'} • ${mime}`, null));
 
-    if (IMAGE_PREVIEW_TYPES.test(mime)) {
-      const stage = document.createElement('div');
-      stage.className = 'image-stage';
-      const img = document.createElement('img');
-      img.className = 'received-image';
-      img.alt = `Shared image ${name}`;
-      img.decoding = 'async';
-      img.src = `${downloadUrl}&preview=1`;
-      img.addEventListener('error', () => {
-        const fallback = createFileStage(name, size, mime);
-        if (stage.parentNode) stage.replaceWith(fallback);
-        showToast('Image preview could not load. You can still download the file.', 'info');
-      });
-      stage.appendChild(img);
-      win.appendChild(stage);
-    } else {
-      win.appendChild(createFileStage(name, size, mime));
-    }
+    const stage = document.createElement('div');
+    stage.className = 'file-preview';
+    win.appendChild(stage);
+    preview(stage, name, mime, downloadUrl + '&preview=1');
 
     foot.append(
       createCountdownFoot(),
@@ -273,7 +209,7 @@ function renderReceived(entry) {
     const raw = typeof data.text === 'string' ? data.text : '';
     const info = LANG_INFO[language];
     const ext = info[1].match(/\.\w+$/)?.[0];
-    const filename = ext ? 'dropcode-' + code + ext : info[1];
+    const filename = data.filename ? withLanguageExtension(data.filename, info[1]) : ext ? 'dropcode-' + code + ext : info[1];
     const normalized = raw.replace(/\r\n?/g, '\n');
     const lines = normalized.split('\n').length;
     const size = byteLength(raw);
@@ -281,7 +217,7 @@ function renderReceived(entry) {
 
     win.appendChild(createWindowBar(
       'file',
-      savedName || info[1],
+      data.filename ? filename : savedName || info[1],
       `${info[0]} • ${lines} line${lines === 1 ? '' : 's'} • ${formatBytes(size)}`,
       raw
     ));

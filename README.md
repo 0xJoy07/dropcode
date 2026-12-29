@@ -22,8 +22,8 @@ https://github.com/user-attachments/assets/fbb0fafe-fc35-4659-bb4c-75746598eeb3
 DropCode is a small self-hosted sharing app: paste text or code, drop a file or an image, and get a 4-character code with a QR code and a direct link. Send the code to anyone — they type it in (or open the link) and get the content instantly, then it expires and disappears.
 
 - 🔤 **Text & code sharing** — up to 200,000 characters, indentation and line breaks kept exactly as written. Code mode detects the language and lets you override it before sharing. Downloads use the selected extension. Text mode always produces `.txt`.
-- 📎 **Files & images** — up to 50 MB; drag & drop, browse or paste a screenshot with `Ctrl+V`. Supported images (`PNG, JPG, GIF, WebP, BMP, AVIF`) show an inline preview when opened.
-- 🏷️ **Optional name** — give each share a name (a separate name per tab). Text/code names appear in My Shares and in the received window bar on your device; file/image names rename the upload, download and `Content-Disposition` (the original extension is kept and blocked extensions are refused).
+- 📎 **Files & images** — up to 50 MB; drag & drop, browse or paste a screenshot with `Ctrl+V`. Preview text, source code, images, PDFs, audio and video before sharing and after opening. Text previews show up to 200 KB. Media and PDF support depends on the browser.
+- 🏷️ **Optional name** — give each share a name (a separate name per tab). Text and code filenames sync across both name fields, My Shares and recipient downloads. Recognized extensions select the code language; file/image names rename the upload, download and `Content-Disposition` (the original extension is kept and blocked extensions are refused).
 - ⏳ **Expiry** — 10 minutes, 1 hour, 1 day or 7 days.
 - 👁️ **Max views** — unlimited, 1 or 5. **Burn after read** forces a single view and deletes the share once it has been read.
 - 🔒 **Optional password** — unlocked inline on the Receive card, hashed with `scrypt` + a random salt and compared in constant time. A wrong password never counts as a view.
@@ -33,6 +33,8 @@ DropCode is a small self-hosted sharing app: paste text or code, drop a file or 
 - 🪶 **Tiny stack** — Express + `multer` on the server, plain HTML/CSS/JS on the client. No framework, no bundler, no database.
 
 ## How it works
+
+Open `/how-it-works.html` for an animated walkthrough. The interactive reference at `/api.html` sends real requests to your server, including view-counting opens and permanent deletions.
 
 1. **Send** — pick Text / Code / Files & images, add an optional name, expiry, view limit, burn-after-read and password, then hit **Create share**.
 2. **Share** — you get a 4-character code with letters and digits, QR code and link. Copy either and send it however you like.

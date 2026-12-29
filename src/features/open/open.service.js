@@ -11,6 +11,7 @@ function publicSharePayload(share, accessToken) {
     type: share.type,
     text: share.type === 'text' ? share.text : null,
     language: share.language,
+    filename: share.filename,
     file: share.type === 'file'
       ? { name: share.originalName, size: share.size, mime: share.mime }
       : null,

@@ -4,10 +4,10 @@ function drawQrFallback(canvas) {
   const size = canvas.width;
   context.fillStyle = '#ffffff';
   context.fillRect(0, 0, size, size);
-  context.strokeStyle = '#1e1e27';
+  context.strokeStyle = '#19372b';
   context.lineWidth = Math.max(4, size / 40);
   context.strokeRect(8, 8, size - 16, size - 16);
-  context.fillStyle = '#1e1e27';
+  context.fillStyle = '#19372b';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.font = `600 ${Math.round(size / 14)}px sans-serif`;
@@ -28,7 +28,7 @@ function drawQr(canvas, link) {
     const result = window.QRCode.toCanvas(canvas, link, {
       width: 208,
       margin: 1,
-      color: { dark: '#1e1e27', light: '#ffffff' }
+      color: { dark: '#19372b', light: '#ffffff' }
     });
     if (result && typeof result.catch === 'function') {
       result.catch((err) => {

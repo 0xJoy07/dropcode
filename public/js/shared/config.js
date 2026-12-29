@@ -3,6 +3,16 @@ const RECENT_KEY = 'dropcode_recent_codes';
 const MAX_TEXT_LENGTH = 200000;
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const IMAGE_PREVIEW_TYPES = /^image\/(png|jpe?g|gif|webp|bmp|avif)$/i;
+export function withLanguageExtension(name, example) {
+  const ext = example.match(/\.\w+$/)?.[0];
+  const suffix = name.match(/\.\w+$/)?.[0];
+  if (suffix && ext && (suffix.toLowerCase() === ext.toLowerCase() ||
+      LANG_INFO[extensionAliases.get(suffix.toLowerCase())]?.[1] === example)) return name;
+  const stem = suffix && languageFromFilename(name) && name.length > suffix.length
+    ? name.slice(0, -suffix.length) : name;
+  return ext ? stem + ext : stem.replace(/\./g, '-');
+}
+
 const LANG_INFO = {
   plaintext: ['Plain text', 'note.txt'],
   diff: ['Diff', 'changes.diff'],
@@ -42,6 +52,23 @@ const LANG_INFO = {
   kotlin: ['Kotlin', 'Main.kt'],
   swift: ['Swift', 'main.swift']
 };
+const extensionAliases = new Map([
+  ['.yml', 'yaml'], ['.mjs', 'javascript'], ['.cjs', 'javascript'],
+  ['.mts', 'typescript'], ['.cts', 'typescript'], ['.htm', 'html'],
+  ['.hpp', 'cpp'], ['.cc', 'cpp'], ['.cxx', 'cpp'], ['.h', 'c'],
+  ['.gql', 'graphql'], ['.bash', 'bash'], ['.markdown', 'markdown']
+]);
+
+export function languageFromFilename(name, preferred) {
+  const lower = name.trim().toLowerCase();
+  if (lower === 'makefile') return 'makefile';
+  const suffix = lower.match(/\.\w+$/)?.[0];
+  if (!suffix) return '';
+  if (extensionAliases.has(suffix)) return extensionAliases.get(suffix);
+  if (LANG_INFO[preferred]?.[1].endsWith(suffix)) return preferred;
+  return Object.keys(LANG_INFO).find(id => LANG_INFO[id][1].endsWith(suffix)) || '';
+}
+
 const EXPIRY_LABELS = { 10: '10 min', 60: '1 hour', 1440: '1 day', 10080: '7 days' };
 
 const $ = (selector) => document.querySelector(selector);

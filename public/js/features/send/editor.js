@@ -1,5 +1,6 @@
+import { setupLanguagePicker } from './languagePicker.js';
 import { detectLanguage } from '../../shared/language.js';
-import { $, LANG_INFO } from '../../shared/config.js';
+import { languageFromFilename, withLanguageExtension, $, LANG_INFO } from '../../shared/config.js';
 import { dropZone, selectedFileEl, selectedFile } from './filePicker.js';
 
 const sendCard = $('#sendCard');
@@ -16,15 +17,34 @@ const editorHint = $('#editorHint');
 
 const shareNameInput = $('#shareNameInput');
 
+const nameFields = [editorFileName, shareNameInput];
+for (const field of nameFields) {
+  field.addEventListener('input', () => {
+    shareNames[activeTab] = field.value;
+    if (!isTextMode()) return;
+    if (activeTab === 'code') {
+      const inferred = languageFromFilename(field.value, language.value);
+      if (inferred || !field.value.trim()) picker.select(inferred);
+    }
+    syncEditorName(true);
+  });
+  field.addEventListener('blur', () => syncEditorName());
+  field.addEventListener('keydown', event => {
+    if (isTextMode() && event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      sendText.focus();
+    }
+  });
+}
+editorFileName.addEventListener('focus', () => editorFileName.select());
+
 let activeTab = 'text';
 
 let gutterLines = 0;
 
 const language = $('#language');
 const filePane = $('#filePane');
-for (const [id, [label]] of Object.entries(LANG_INFO).sort((a, b) => a[1][0].localeCompare(b[1][0]))) {
-  language.add(new Option(label, id));
-}
+const picker = setupLanguagePicker(language, syncEditorName);
 
 function currentLanguage() {
   return activeTab === 'code' ? language.value || detectLanguage(sendText.value) : 'plaintext';
@@ -32,12 +52,12 @@ function currentLanguage() {
 
 const EDITOR_HINTS = {
   text: 'Indentation and line breaks are kept exactly as written • up to 200,000 characters.',
-  code: 'Language is detected automatically. Choose a language above to override it.',
+  code: 'Rename in either field. A file extension sets the language, or choose one from the menu.',
   file: 'Files up to 50 MB. Executables and scripts like .exe, .bat or .sh are blocked.',
 };
 const NAME_PLACEHOLDERS = {
   text: 'Optional — e.g. meeting notes',
-  code: 'Optional — e.g. auth-helper',
+  code: 'Optional — e.g. auth-helper.py',
   file: 'Optional — rename this file',
 };
 
@@ -52,25 +72,29 @@ function syncFilePane() {
 }
 
 function currentShareName() {
-  return String(shareNames[activeTab] || '').trim();
+  const name = shareNames[activeTab].trim();
+  if (!isTextMode() || !name) return name;
+  return withLanguageExtension(name, LANG_INFO[currentLanguage()][1]);
 }
 
-function syncEditorName() {
+function syncEditorName(editing = false) {
   if (!isTextMode()) return;
   const [label, filename] = LANG_INFO[currentLanguage()];
   editorFileMeta.textContent = activeTab === 'code' ? label : 'UTF-8';
-  const custom = currentShareName();
-  editorFileName.textContent = custom || filename;
-  editorFileName.title = custom ? `Custom name: ${custom}` : '';
+  editorFileName.placeholder = filename;
+  const value = editing ? shareNames[activeTab] : currentShareName();
+  for (const field of nameFields) {
+    if (field.value !== value) field.value = value;
+  }
 }
 
 function syncNameInput() {
-  if (!shareNameInput) return;
-  shareNameInput.value = shareNames[activeTab] || '';
-  shareNameInput.placeholder = NAME_PLACEHOLDERS[activeTab] || NAME_PLACEHOLDERS.text;
+  if (!isTextMode()) shareNameInput.value = shareNames.file;
+  shareNameInput.placeholder = NAME_PLACEHOLDERS[activeTab];
 }
 
 function setActiveTab(tab) {
+  picker.close();
   activeTab = TAB_BUTTONS[tab] ? tab : 'text';
   const textMode = isTextMode();
 
@@ -126,21 +150,14 @@ for (const [index, tab] of tabs.entries()) {
 }
 
 let detectionTimer;
-language.addEventListener('change', syncEditorName);
+
 sendText.addEventListener('input', () => {
   clearTimeout(detectionTimer);
-  if (activeTab === 'code' && !language.value) detectionTimer = setTimeout(syncEditorName, 180);
+  if (activeTab === 'code' && !language.value) detectionTimer = setTimeout(() => syncEditorName(nameFields.includes(document.activeElement)), 180);
 });
 
 function resetLanguage() {
-  language.value = '';
-}
-
-if (shareNameInput) {
-  shareNameInput.addEventListener('input', () => {
-    shareNames[activeTab] = shareNameInput.value;
-    if (isTextMode()) syncEditorName();
-  });
+  picker.reset();
 }
 
 export { currentLanguage, resetLanguage, sendText, activeTab, isTextMode, syncFilePane, setActiveTab, shareNameInput, shareNames, currentShareName, syncEditorName, updateEditorGutter, sendCard };

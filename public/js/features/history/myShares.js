@@ -138,7 +138,7 @@ function buildShareMeta(entry, expired) {
   return parts.join(' • ');
 }
 
-const EMPTY_SHARES_SVG = '<svg viewBox="0 0 74 54" fill="none" stroke="#6b4df0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 15h15l4 5h21v22H17z" fill="#f1ecff"/><path d="M17 15v-4h14l4 4"/><path d="M27 30h20M27 36h12" stroke="#1e1e27"/><path d="M8 9l4 4M66 8l-4 4M62 48l4-4" stroke="#b9a7ff"/></svg>';
+const EMPTY_SHARES_SVG = '<svg viewBox="0 0 74 54" fill="none" stroke="#176744" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 15h15l4 5h21v22H17z" fill="#e1efd4"/><path d="M17 15v-4h14l4 4"/><path d="M27 30h20M27 36h12" stroke="#19372b"/><path d="M8 9l4 4M66 8l-4 4M62 48l4-4" stroke="#8bbf90"/></svg>';
 
 function renderMyShares() {
   const activeCount = myShares.filter((entry) => !isShareExpired(entry)).length;

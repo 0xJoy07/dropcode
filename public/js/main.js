@@ -1,5 +1,4 @@
 import { STORAGE_KEY, RECENT_KEY, $$ } from './shared/config.js';
-import { showToast } from './shared/toast.js';
 import { sanitizeCodePart } from './shared/format.js';
 import { updateSuccessCountdown, resetSendForm } from './features/send/success.js';
 import { fillCode } from './features/receive/codeInput.js';
@@ -23,16 +22,21 @@ document.addEventListener('recent-selected', ({ detail }) => {
 });
 
 const INFO_MESSAGES = {
-  api: 'DropCode API: POST /api/share/text or /api/share/file creates a share, GET /api/share/:code opens it, POST /api/share/:code/unlock opens protected shares, and DELETE /api/share/:code removes your share. See README.md for the full reference.',
-  github: 'DropCode uses Node.js, Express, vanilla JavaScript and Tailwind CSS. Run npm start to build the styles and start the server.',
   privacy: 'No accounts, no cookies, no tracking. My Shares and recent codes stay only in this browser, and uploaded files are deleted once a share expires, runs out of views, or is removed.',
   terms: 'DropCode is meant for quick, casual handoffs. Do not share malware or anything illegal. Shares expire automatically and you can delete your own shares anytime.'
 };
 
+const infoDialog = document.getElementById('infoDialog');
+infoDialog.addEventListener('click', (event) => {
+  if (event.target === infoDialog) infoDialog.close();
+});
 $$('[data-info]').forEach((button) => {
+  button.setAttribute('aria-haspopup', 'dialog');
   button.addEventListener('click', () => {
     const key = button.dataset.info;
-    showToast(INFO_MESSAGES[key] || 'DropCode — share anything with just 4 characters.', 'info');
+    document.getElementById('infoTitle').textContent = button.textContent;
+    document.getElementById('infoText').textContent = INFO_MESSAGES[key];
+    infoDialog.showModal();
   });
 });
 

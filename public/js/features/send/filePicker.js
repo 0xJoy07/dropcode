@@ -1,3 +1,4 @@
+import { preview, clearPreview } from '../../shared/preview.js';
 import { MAX_FILE_SIZE, $ } from '../../shared/config.js';
 import { showToast } from '../../shared/toast.js';
 import { formatBytes } from '../../shared/format.js';
@@ -15,6 +16,7 @@ const sendForm = $('#sendForm');
 let selectedFile = null;
 
 function clearSelectedFile() {
+  clearPreview($('#sendPreview'));
   selectedFile = null;
   fileInput.value = '';
   selectedFileName.textContent = '';
@@ -39,6 +41,7 @@ function chooseFile(file) {
   selectedFileSize.textContent = formatBytes(picked.size);
 
   setActiveTab('file');
+  preview($('#sendPreview'), picked.name, picked.type, picked);
 }
 
 dropZone.addEventListener('click', () => fileInput.click());

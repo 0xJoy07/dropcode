@@ -40,7 +40,7 @@ function upload(name) {
 test('health, page and local highlighting assets are served', async () => {
   const origin = new URL(base).origin;
   assert.deepEqual(await (await fetch(origin + '/api/health')).json(), { ok: true });
-  for (const route of ['/', '/vendor/highlight.min.js', '/vendor/atom-one-dark.min.css']) {
+  for (const route of ['/', '/how-it-works.html', '/api.html', '/vendor/highlight.min.js', '/vendor/atom-one-dark.min.css']) {
     const response = await fetch(origin + route);
     assert.equal(response.status, 200);
     assert.ok((await response.text()).length);
@@ -51,14 +51,23 @@ test('health, page and local highlighting assets are served', async () => {
 test('shares use mixed four-character codes and preserve language after unlock', async () => {
   const text = '<div>Hello</div>';
   for (const language of ['html', 'css', undefined]) {
-    const created = await post('text', { text, language, password: 'secret' });
+    const created = await post('text', { text, language, filename: 'demo', password: 'secret' });
     const { code } = await created.json();
     assert.match(code, /^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{4}$/);
+    const stored = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8')).shares[code];
+    assert.match(stored.passwordHash, /^[0-9a-f]{128}$/);
+    assert.match(stored.passwordSalt, /^[0-9a-f]{32}$/);
+    assert.equal(stored.password, undefined);
+    assert.ok(!JSON.stringify(stored).includes('secret'));
     const opened = await post(code.toLowerCase() + '/unlock', { password: 'secret' });
     const data = await opened.json();
+    assert.equal(data.passwordHash, undefined);
+    assert.equal(data.passwordSalt, undefined);
+    assert.equal(data.filename, 'demo');
     assert.equal(data.language, language || 'plaintext');
     assert.equal(data.text, text);
   }
+  assert.equal((await post('text', { text, filename: '../demo' })).status, 400);
   assert.equal((await post('text', { text, language: '../bad' })).status, 400);
 });
 

@@ -12,22 +12,11 @@ const pasteCodeBtn = $('#pasteCodeBtn');
 
 const swapBtn = $('#swapBtn');
 const row = $('.code-row');
+// Adapted from Liquid Glass OTP by @pedro21062014.
 const lens = $('.code-lens');
 const hint = $('#codeStatus');
 const idleHint = hint.textContent;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-// Adapted from Liquid Glass OTP by @pedro21062014.
-function moveLens(box) {
-  const slot = box.parentElement;
-  lens.style.width = slot.offsetWidth + 8 + 'px';
-  lens.style.height = slot.offsetHeight + 8 + 'px';
-  lens.style.transform = 'translateX(' + (slot.offsetLeft - 4) + 'px)';
-}
-
-new ResizeObserver(() => {
-  if (codeBoxes.includes(document.activeElement)) moveLens(document.activeElement);
-}).observe(row);
 
 function setVerification(state, message = idleHint) {
   row.dataset.state = state;
@@ -147,7 +136,7 @@ codeBoxes.forEach((box, index) => {
   });
 
   box.addEventListener('focus', () => {
-    moveLens(box);
+    lens.style.setProperty('--slot', index);
     box.select();
   });
 });

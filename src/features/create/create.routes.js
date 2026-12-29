@@ -24,7 +24,12 @@ router.post('/text', rateLimit('create'), (req, res, next) => {
     if (typeof language !== 'string' || !/^[a-z]{1,24}$/.test(language)) {
       throw new HttpError(400, 'Invalid language identifier.');
     }
-    const { share, creatorToken } = createShare({ type: 'text', text: body.text, language }, options);
+    const { filename } = body;
+    if (filename !== undefined && (typeof filename !== 'string' || filename.length > 88 ||
+        !filename.trim() || /[\\/:*?"<>|\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(filename))) {
+      throw new HttpError(400, 'Invalid filename. Use a simple name without paths or special characters.');
+    }
+    const { share, creatorToken } = createShare({ type: 'text', text: body.text, language, filename: filename?.trim() }, options);
     res.status(201).json({ code: share.code, expiresAt: share.expiresAt, creatorToken });
   } catch (err) {
     next(err);

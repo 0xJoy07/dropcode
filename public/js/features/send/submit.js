@@ -132,6 +132,7 @@ async function handleShare() {
     } else {
       const payload = {
         text: sharingText,
+        filename: customName || undefined,
         language,
         expiryMinutes,
         maxViews,

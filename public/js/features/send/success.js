@@ -7,6 +7,10 @@ import { resetLanguage, sendCard, sendText, shareNameInput, shareNames, setActiv
 import { clearSelectedFile } from './filePicker.js';
 import { resetOptions } from './options.js';
 
+const sendForm = $('#sendForm');
+const title = $('#sendTitle');
+const subtitle = sendCard.querySelector('.card-sub');
+const pasteHint = sendCard.querySelector('.head-aside');
 const afterNote = $('#afterNote');
 
 // Success panel
@@ -60,7 +64,12 @@ function showSuccess(code, expiresAt, expiryMinutes, meta) {
     ? 'Anyone with this code can open it once — after that, it is gone for good.'
     : 'Anyone with this code can view it until it expires.';
 
+  sendForm.hidden = true;
+  pasteHint.hidden = true;
+  title.textContent = 'Share ready';
+  subtitle.textContent = 'Send the code, link or QR code';
   successPanel.hidden = false;
+  copyCodeIconBtn.focus({ preventScroll: true });
   drawQr(qrCanvas, link);
   updateSuccessCountdown();
 
@@ -70,6 +79,12 @@ function showSuccess(code, expiresAt, expiryMinutes, meta) {
 }
 
 function resetSendForm() {
+  lastShare = null;
+  successPanel.hidden = true;
+  sendForm.hidden = false;
+  pasteHint.hidden = false;
+  title.textContent = 'Send';
+  subtitle.textContent = 'Choose what to share';
   sendText.value = '';
   sendText.scrollTop = 0;
   updateEditorGutter();
@@ -83,8 +98,6 @@ function resetSendForm() {
 }
 
 shareAnotherBtn.addEventListener('click', () => {
-  lastShare = null;
-  successPanel.hidden = true;
   resetSendForm();
   sendText.focus({ preventScroll: true });
   if (sendCard && typeof sendCard.scrollIntoView === 'function') {
