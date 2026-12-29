@@ -77,7 +77,7 @@ See [project structure](DROPCODE_STRUCTURE.md) for the module map and lifecycle.
 
 ### Vercel demo
 
-With `VERCEL=1`, DropCode writes to the instance's temporary directory and caps uploads at 4 MB. Check `/api/limits` for the active limit and storage mode. Shares can disappear on restart or be unavailable on another instance. Use this mode only for demonstrations with disposable data.
+With `VERCEL=1`, DropCode writes to the instance's temporary directory. Check `/api/limits` for the active storage mode. Shares can disappear on restart or be unavailable on another instance. Use this mode only for demonstrations with disposable data. Uploads are limited to 50 MB, and the hosting platform's request-body limit still applies.
 
 ### Persistent hosting
 

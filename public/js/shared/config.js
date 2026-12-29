@@ -1,10 +1,10 @@
 const STORAGE_KEY = 'dropcode_my_shares';
 const RECENT_KEY = 'dropcode_recent_codes';
 const MAX_TEXT_LENGTH = 200000;
-let MAX_FILE_SIZE = 100 * 1024 * 1024;
+let MAX_FILE_SIZE = 50 * 1024 * 1024;
 export async function loadLimits() {
   try {
-    const response = await fetch('/api/limits', { signal: AbortSignal.timeout(5000) });
+    const response = await fetch('/api/limits', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
     if (!response.ok) return;
     const limits = await response.json();
     if (Number.isSafeInteger(limits.maxFileSize) && limits.maxFileSize > 0) {

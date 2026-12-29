@@ -15,8 +15,7 @@ const EXPIRY_OPTIONS = [10, 60, 1440, 10080];
 const MAX_VIEWS_OPTIONS = [0, 1, 5];
 const BLOCKED_EXTENSIONS = new Set(['exe', 'bat', 'cmd', 'sh', 'msi', 'dll', 'com', 'scr']);
 const MAX_TEXT_LENGTH = 200000;
-// Leave room for multipart headers under the default function payload limit.
-const MAX_FILE_SIZE = (TEMPORARY_STORAGE ? 4 : 50) * 1024 * 1024;
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const ACCESS_TOKEN_TTL_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX = 30;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;

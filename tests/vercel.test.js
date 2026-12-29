@@ -18,8 +18,10 @@ test('Vercel demo starts and serves shares using only temporary storage', async 
   const base = 'http://127.0.0.1:' + server.address().port;
   assert.equal((await fetch(base + '/')).status, 200);
   assert.deepEqual(await (await fetch(base + '/api/health')).json(), { ok: true });
-  assert.deepEqual(await (await fetch(base + '/api/limits')).json(),
-    { temporaryStorage: true, maxFileSize: 4194304 });
+  const limitsResponse = await fetch(base + '/api/limits');
+  assert.match(limitsResponse.headers.get('cache-control'), /no-store/);
+  assert.deepEqual(await limitsResponse.json(),
+    { temporaryStorage: true, maxFileSize: 52428800 });
   const form = new FormData();
   form.append('file', new Blob(['demo']), 'demo.txt');
   const response = await fetch(base + '/api/share/file', { method: 'POST', body: form });
@@ -28,7 +30,12 @@ test('Vercel demo starts and serves shares using only temporary storage', async 
   const url = base + '/api/share/' + code;
   const { accessToken } = await (await fetch(url)).json();
   assert.equal(await (await fetch(url + '/download?token=' + accessToken)).text(), 'demo');
-  form.set('file', new Blob([new Uint8Array(4194305)]), 'large.txt');
+  form.set('file', new Blob([new Uint8Array(5 * 1024 * 1024)]), 'photo.png');
+  const medium = await fetch(base + '/api/share/file', { method: 'POST', body: form });
+  assert.equal(medium.status, 201);
+  const mediumCode = (await medium.json()).code;
+  assert.equal((await fetch(base + '/api/share/' + mediumCode)).status, 200);
+  form.set('file', new Blob([new Uint8Array(52428801)]), 'large.txt');
   const rejected = await fetch(base + '/api/share/file', { method: 'POST', body: form });
   assert.equal(rejected.status, 413);
 });

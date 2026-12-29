@@ -26,6 +26,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.get('/api/limits', (req, res) => {
+  res.set('Cache-Control', 'no-store');
   res.json({ maxFileSize: MAX_FILE_SIZE, temporaryStorage: TEMPORARY_STORAGE });
 });
 
