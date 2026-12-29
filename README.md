@@ -2,8 +2,6 @@
 
 Share text, code or a file using a four-character code, a link or a QR code. DropCode runs on a single Node.js server with local disk storage. No account or external database is required.
 
-https://github.com/user-attachments/assets/fbb0fafe-fc35-4659-bb4c-75746598eeb3
-
 ## Getting started
 
 Install [Node.js](https://nodejs.org/) 20 or newer and run these commands from the repository root.
