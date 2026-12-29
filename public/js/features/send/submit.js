@@ -1,8 +1,8 @@
-import { MAX_TEXT_LENGTH, MAX_FILE_SIZE, $, BLOCKED_EXTENSIONS } from '../../shared/config.js';
+import { LANG_INFO, MAX_TEXT_LENGTH, MAX_FILE_SIZE, $, BLOCKED_EXTENSIONS } from '../../shared/config.js';
 import { showToast } from '../../shared/toast.js';
 import { setButtonLoading, byteLength } from '../../shared/format.js';
 import { requestShare } from '../../shared/api.js';
-import { sendText, shareNameInput, activeTab, shareNames, isTextMode, currentShareName, syncEditorName, updateEditorGutter } from './editor.js';
+import { currentLanguage, resetLanguage, sendText, shareNameInput, activeTab, shareNames, isTextMode, currentShareName, syncEditorName, updateEditorGutter } from './editor.js';
 import { dropZone, selectedFile, clearSelectedFile, focusDropTarget } from './filePicker.js';
 import { burnCheckbox, passwordField, passwordInput, getSelectedExpiry, getSelectedViews, setPasswordEnabled } from './options.js';
 import { showSuccess } from './success.js';
@@ -46,6 +46,7 @@ function clearSendEntry() {
   clearSelectedFile();
   Object.keys(shareNames).forEach((key) => { shareNames[key] = ''; });
   if (shareNameInput) shareNameInput.value = '';
+  resetLanguage();
   syncEditorName();
   setPasswordEnabled(false, false);
 
@@ -56,7 +57,7 @@ function clearSendEntry() {
 }
 
 async function handleShare() {
-  const isFileMode = activeTab === 'file' || activeTab === 'image';
+  const isFileMode = activeTab === 'file';
   const sharingFile = isFileMode ? selectedFile : null;
   const sharingText = isFileMode ? '' : sendText.value;
 
@@ -91,6 +92,8 @@ async function handleShare() {
     return;
   }
 
+  const language = currentLanguage();
+  const kind = activeTab;
   const customName = currentShareName();
   let uploadName = sharingFile ? sharingFile.name : '';
   if (isFileMode && customName) {
@@ -129,6 +132,7 @@ async function handleShare() {
     } else {
       const payload = {
         text: sharingText,
+        language,
         expiryMinutes,
         maxViews,
         burnAfterRead,
@@ -147,12 +151,12 @@ async function handleShare() {
       return;
     }
 
-    const textName = activeTab === 'code' ? 'snippet.py' : 'note.txt';
+    const textName = LANG_INFO[language][1];
     const detail = {
       code: data.code,
       creatorToken: data.creatorToken,
       type: isFileMode ? 'file' : 'text',
-      kind: isFileMode ? (sharingFile.type.indexOf('image/') === 0 ? 'image' : 'file') : 'text',
+      kind: isFileMode ? (sharingFile.type.indexOf('image/') === 0 ? 'image' : 'file') : kind,
       name: isFileMode ? uploadName : (customName || textName),
       size: isFileMode ? sharingFile.size : byteLength(sharingText),
       mime: isFileMode ? (sharingFile.type || '') : 'text/plain',

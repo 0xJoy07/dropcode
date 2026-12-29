@@ -1,7 +1,7 @@
 import { MAX_FILE_SIZE, $ } from '../../shared/config.js';
 import { showToast } from '../../shared/toast.js';
 import { formatBytes } from '../../shared/format.js';
-import { sendText, activeTab, isTextMode, syncFilePane, setActiveTab } from './editor.js';
+import { sendText, activeTab, syncFilePane, setActiveTab } from './editor.js';
 
 const dropZone = $('#dropZone');
 const fileInput = $('#fileInput');
@@ -38,11 +38,7 @@ function chooseFile(file) {
   selectedFileName.textContent = picked.name;
   selectedFileSize.textContent = formatBytes(picked.size);
 
-  const fromTextTab = isTextMode();
-  let target = activeTab;
-  if (fromTextTab) target = type.indexOf('image/') === 0 ? 'image' : 'file';
-  else if (activeTab === 'image' && type.indexOf('image/') !== 0) target = 'file';
-  setActiveTab(target);
+  setActiveTab('file');
 }
 
 dropZone.addEventListener('click', () => fileInput.click());
@@ -98,6 +94,7 @@ window.addEventListener('dragover', (event) => {
 window.addEventListener('drop', (event) => {
   if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
     event.preventDefault();
+    chooseFile(event.dataTransfer.files[0]);
   }
 });
 
@@ -121,7 +118,7 @@ document.addEventListener('paste', (event) => {
 });
 
 function focusDropTarget() {
-  if (activeTab === 'file' || activeTab === 'image') {
+  if (activeTab === 'file') {
     if (selectedFile) removeFileBtn.focus();
     else dropZone.focus();
   } else {

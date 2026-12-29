@@ -3,11 +3,22 @@ const RECENT_KEY = 'dropcode_recent_codes';
 const MAX_TEXT_LENGTH = 200000;
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const IMAGE_PREVIEW_TYPES = /^image\/(png|jpe?g|gif|webp|bmp|avif)$/i;
-const AUTO_LANGS = [
-  'javascript', 'typescript', 'python', 'java', 'c', 'cpp', 'csharp', 'go', 'rust',
-  'php', 'ruby', 'bash', 'sql', 'json', 'xml', 'css', 'yaml', 'markdown', 'kotlin', 'swift'
-];
 const LANG_INFO = {
+  plaintext: ['Plain text', 'note.txt'],
+  diff: ['Diff', 'changes.diff'],
+  graphql: ['GraphQL', 'query.graphql'],
+  ini: ['INI', 'config.ini'],
+  less: ['Less', 'styles.less'],
+  lua: ['Lua', 'main.lua'],
+  makefile: ['Makefile', 'Makefile'],
+  objectivec: ['Objective-C', 'main.m'],
+  perl: ['Perl', 'script.pl'],
+  r: ['R', 'script.r'],
+  scss: ['SCSS', 'styles.scss'],
+  vbnet: ['Visual Basic', 'main.vb'],
+  wasm: ['WebAssembly text', 'module.wat'],
+  jsx: ['JSX', 'component.jsx'],
+  tsx: ['TSX', 'component.tsx'],
   python: ['Python', 'app.py'],
   javascript: ['JavaScript', 'snippet.js'],
   typescript: ['TypeScript', 'snippet.ts'],
@@ -41,4 +52,4 @@ const scrollBehavior = () => (prefersReducedMotion() ? 'auto' : 'smooth');
 
 const BLOCKED_EXTENSIONS = new Set(['exe', 'bat', 'cmd', 'sh', 'msi', 'dll', 'com', 'scr']);
 
-export { $, MAX_FILE_SIZE, $$, MAX_TEXT_LENGTH, BLOCKED_EXTENSIONS, scrollBehavior, IMAGE_PREVIEW_TYPES, AUTO_LANGS, LANG_INFO, STORAGE_KEY, EXPIRY_LABELS, RECENT_KEY };
+export { $, MAX_FILE_SIZE, $$, MAX_TEXT_LENGTH, BLOCKED_EXTENSIONS, scrollBehavior, IMAGE_PREVIEW_TYPES, LANG_INFO, STORAGE_KEY, EXPIRY_LABELS, RECENT_KEY };

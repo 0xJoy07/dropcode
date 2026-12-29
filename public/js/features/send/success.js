@@ -3,11 +3,10 @@ import { showToast } from '../../shared/toast.js';
 import { copyText } from '../../shared/clipboard.js';
 import { formatCountdown } from '../../shared/format.js';
 import { drawQr } from '../../shared/qr.js';
-import { sendCard, sendText, shareNameInput, shareNames, setActiveTab, updateEditorGutter } from './editor.js';
+import { resetLanguage, sendCard, sendText, shareNameInput, shareNames, setActiveTab, updateEditorGutter } from './editor.js';
 import { clearSelectedFile } from './filePicker.js';
 import { resetOptions } from './options.js';
 
-const afterEmpty = $('#afterEmpty');
 const afterNote = $('#afterNote');
 
 // Success panel
@@ -17,8 +16,6 @@ const successCountdown = $('#successCountdown');
 const expiryBar = $('#expiryBar');
 const expiryBarFill = $('#expiryBarFill');
 const qrCanvas = $('#qrCanvas');
-const sampleQrCanvas = $('#sampleQrCanvas');
-const sampleLink = $('#sampleLink');
 const shareLink = $('#shareLink');
 const copyCodeBtn = $('#copyCodeBtn');
 const copyCodeIconBtn = $('#copyCodeIconBtn');
@@ -63,7 +60,6 @@ function showSuccess(code, expiresAt, expiryMinutes, meta) {
     ? 'Anyone with this code can open it once — after that, it is gone for good.'
     : 'Anyone with this code can view it until it expires.';
 
-  afterEmpty.hidden = true;
   successPanel.hidden = false;
   drawQr(qrCanvas, link);
   updateSuccessCountdown();
@@ -81,6 +77,7 @@ function resetSendForm() {
   Object.keys(shareNames).forEach((key) => { shareNames[key] = ''; });
   if (shareNameInput) shareNameInput.value = '';
 
+  resetLanguage();
   resetOptions();
   setActiveTab('text');
 }
@@ -88,7 +85,6 @@ function resetSendForm() {
 shareAnotherBtn.addEventListener('click', () => {
   lastShare = null;
   successPanel.hidden = true;
-  afterEmpty.hidden = false;
   resetSendForm();
   sendText.focus({ preventScroll: true });
   if (sendCard && typeof sendCard.scrollIntoView === 'function') {
@@ -113,4 +109,4 @@ copyLinkBtn.addEventListener('click', async () => {
   else showToast('Could not copy the link. Select it and copy manually.', 'error');
 });
 
-export { showSuccess, sampleQrCanvas, sampleLink, updateSuccessCountdown, resetSendForm };
+export { showSuccess, updateSuccessCountdown, resetSendForm };

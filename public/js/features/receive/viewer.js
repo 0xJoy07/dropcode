@@ -1,12 +1,12 @@
-import { IMAGE_PREVIEW_TYPES, AUTO_LANGS, LANG_INFO, $, scrollBehavior } from '../../shared/config.js';
+import { highlightCode } from '../../shared/language.js';
+import { IMAGE_PREVIEW_TYPES, LANG_INFO, $, scrollBehavior } from '../../shared/config.js';
 import { icon } from '../../shared/icons.js';
 import { showToast } from '../../shared/toast.js';
 import { copyText } from '../../shared/clipboard.js';
 import { formatBytes, formatCountdown, byteLength } from '../../shared/format.js';
 import { shareUrl } from '../../shared/api.js';
-import { fillCode } from './codeInput.js';
+import { setVerification, fillCode } from './codeInput.js';
 
-const receivedEmpty = $('#receivedEmpty');
 const receivedPanel = $('#receivedPanel');
 const receivedContent = $('#receivedContent');
 
@@ -32,45 +32,26 @@ function handleOpenedShare(code, data) {
 
 function dismissReceived() {
   lastReceived = null;
+  if ($('.code-row').dataset.state === 'success') setVerification('idle');
   receivedContent.textContent = '';
   receivedPanel.hidden = true;
-  receivedEmpty.hidden = false;
 }
 
-function downloadText(text, code) {
+function downloadText(text, filename) {
   try {
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `dropcode-${code}.txt`;
+    anchor.download = filename;
     anchor.style.display = 'none';
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-    showToast(`Downloaded dropcode-${code}.txt`, 'success');
+    showToast(`Downloaded ${filename}`, 'success');
   } catch (err) {
     showToast('Could not download the text.', 'error');
-  }
-}
-
-function highlightReceivedText(text) {
-  const hasHljs = window.hljs && typeof window.hljs.highlightAuto === 'function' && typeof window.hljs.highlight === 'function';
-  if (!hasHljs) return { lang: 'plaintext', html: null };
-
-  try {
-    if (text.length <= 60000) {
-      const result = window.hljs.highlightAuto(text, AUTO_LANGS);
-      if (result && typeof result.value === 'string') {
-        return { lang: result.language || 'plaintext', html: result.value };
-      }
-      return { lang: 'plaintext', html: null };
-    }
-    const result = window.hljs.highlight(text, { language: 'plaintext', ignoreIllegals: true });
-    return { lang: 'plaintext', html: result && typeof result.value === 'string' ? result.value : null };
-  } catch (err) {
-    return { lang: 'plaintext', html: null };
   }
 }
 
@@ -232,7 +213,9 @@ function renderReceived(entry) {
   const codeEl = document.createElement('strong');
   codeEl.textContent = code;
   meta.appendChild(codeEl);
-  meta.append(data.type === 'file' ? ' • File share' : ' • Text share');
+  const language = Object.hasOwn(LANG_INFO, data.language) ? data.language : 'plaintext';
+  const codeShare = language !== 'plaintext';
+  meta.append(codeShare ? ' \u2022 Code share' : data.type === 'file' ? ' • File share' : ' • Text share');
 
   const dismissBtn = document.createElement('button');
   dismissBtn.type = 'button';
@@ -288,12 +271,9 @@ function renderReceived(entry) {
     );
   } else {
     const raw = typeof data.text === 'string' ? data.text : '';
-    const highlighted = highlightReceivedText(raw);
-    const lang = highlighted.lang;
-    const info = LANG_INFO[lang]
-      || (lang && lang !== 'plaintext'
-        ? [lang.charAt(0).toUpperCase() + lang.slice(1), 'snippet.txt']
-        : ['Plain text', 'note.txt']);
+    const info = LANG_INFO[language];
+    const ext = info[1].match(/\.\w+$/)?.[0];
+    const filename = ext ? 'dropcode-' + code + ext : info[1];
     const normalized = raw.replace(/\r\n?/g, '\n');
     const lines = normalized.split('\n').length;
     const size = byteLength(raw);
@@ -305,17 +285,16 @@ function renderReceived(entry) {
       `${info[0]} • ${lines} line${lines === 1 ? '' : 's'} • ${formatBytes(size)}`,
       raw
     ));
-    win.appendChild(buildCodeView(raw, highlighted.html));
+    win.appendChild(buildCodeView(raw, highlightCode(raw, language)));
 
     foot.append(
       createCountdownFoot(),
       createBurnState(burn),
-      createDownloadButton('Download .txt', () => downloadText(raw, code))
+      createDownloadButton('Download ' + (ext || filename), () => downloadText(raw, filename))
     );
   }
 
   receivedContent.append(win, foot);
-  receivedEmpty.hidden = true;
   receivedPanel.hidden = false;
   updateReceivedCountdown();
 }

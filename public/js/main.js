@@ -1,8 +1,7 @@
 import { STORAGE_KEY, RECENT_KEY, $$ } from './shared/config.js';
 import { showToast } from './shared/toast.js';
 import { sanitizeCodePart } from './shared/format.js';
-import { drawQr } from './shared/qr.js';
-import { sampleQrCanvas, sampleLink, updateSuccessCountdown, resetSendForm } from './features/send/success.js';
+import { updateSuccessCountdown, resetSendForm } from './features/send/success.js';
 import { fillCode } from './features/receive/codeInput.js';
 import { hidePasswordForm } from './features/receive/password.js';
 import { openShare } from './features/receive/open.js';
@@ -59,7 +58,6 @@ function tick() {
   }
 }
 
-const SAMPLE_CODE = 'K7QX';
 
 function initFromUrl() {
   let code = '';
@@ -79,9 +77,6 @@ function initFromUrl() {
 refreshMyShares();
 refreshRecentCodes();
 
-const sampleUrl = `${window.location.origin}/?code=${SAMPLE_CODE}`;
-if (sampleLink) sampleLink.textContent = sampleUrl;
-drawQr(sampleQrCanvas, sampleUrl);
 
 resetSendForm();
 

@@ -22,7 +22,13 @@ app.use('/api', (req, res) => {
   res.status(404).json({ error: 'API route not found.' });
 });
 
-// Only public/ is served statically. uploads/ is never exposed directly.
+app.get('/vendor/highlight.min.js', (req, res) => {
+  res.sendFile(require.resolve('@highlightjs/cdn-assets/highlight.min.js'));
+});
+app.get('/vendor/atom-one-dark.min.css', (req, res) => {
+  res.sendFile(require.resolve('@highlightjs/cdn-assets/styles/atom-one-dark.min.css'));
+});
+
 app.use(express.static(PUBLIC_DIR));
 app.use(errorHandler);
 

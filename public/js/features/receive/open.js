@@ -2,7 +2,7 @@ import { $ } from '../../shared/config.js';
 import { showToast } from '../../shared/toast.js';
 import { setButtonLoading } from '../../shared/format.js';
 import { requestShare } from '../../shared/api.js';
-import { codeBoxes, readCode, fillCode } from './codeInput.js';
+import { setVerification, codeBoxes, readCode, fillCode } from './codeInput.js';
 import { passwordForm, unlockPasswordInput, unlockBtn, pendingCode, hidePasswordForm, showPasswordForm, shakePasswordForm } from './password.js';
 import { handleOpenedShare } from './viewer.js';
 
@@ -10,107 +10,77 @@ const openBtn = $('#openBtn');
 
 let openInFlight = false;
 
-async function openShare(prefillCode) {
+async function openShare(prefillCode, password) {
   if (openInFlight) return;
   if (prefillCode) fillCode(prefillCode);
-
   const code = readCode();
   if (code.length !== codeBoxes.length) {
-    if (pendingCode) hidePasswordForm();
-    showToast('Enter all 4 characters of the code first.', 'error');
-    const firstEmpty = codeBoxes.find((box) => !box.value) || codeBoxes[0];
-    firstEmpty.focus();
+    setVerification('error', 'Enter all four characters.');
+    codeBoxes.find(box => !box.value)?.focus();
     return;
   }
-
+  if (!prefillCode && $('.code-row').dataset.state === 'success') {
+    $('#receivedPanel').scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  if (!password && pendingCode === code) {
+    unlockPasswordInput.focus();
+    return;
+  }
   if (pendingCode && pendingCode !== code) hidePasswordForm();
 
   openInFlight = true;
-  setButtonLoading(openBtn, true, 'Fetching…');
-
+  setVerification('verifying', 'Checking your code...');
+  openBtn.disabled = true;
+  const button = password ? unlockBtn : openBtn;
+  setButtonLoading(button, true, password ? 'Unlocking...' : 'Checking...');
   try {
-    const response = await requestShare(encodeURIComponent(code), {
-      headers: { Accept: 'application/json' }
-    });
-    const data = await response.json().catch(() => ({}));
-
+    const route = encodeURIComponent(code);
+    const response = password
+      ? await requestShare(route + '/unlock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password })
+        })
+      : await requestShare(route, { headers: { Accept: 'application/json' } });
+    const data = await response.json();
     if (!response.ok) {
-      if (pendingCode === code) hidePasswordForm();
-      showToast(data.error || 'Could not fetch that share. Check the code and try again.', 'error');
+      if (response.status === 404) hidePasswordForm();
+      if (response.status === 401) {
+        shakePasswordForm();
+        unlockPasswordInput.focus();
+        unlockPasswordInput.select();
+      }
+      setVerification('error', data.error || 'Could not open this share.');
       return;
     }
-
     if (data.passwordRequired) {
+      setVerification('locked', 'This share needs a password.');
       showPasswordForm(code, data.type);
-      showToast(`Code ${code} is password protected.`, 'info');
       return;
     }
-
     hidePasswordForm();
     handleOpenedShare(code, data);
+    setVerification('success', 'Code verified. Share opened.');
   } catch (err) {
-    showToast('Network error. Could not fetch the share. Please try again.', 'error');
+    setVerification('error', 'Could not open this share. Try again.');
   } finally {
     openInFlight = false;
-    setButtonLoading(openBtn, false);
+    setButtonLoading(button, false);
+    if ($('.code-row').dataset.state === 'success') openBtn.querySelector('.btn-label').textContent = 'View';
+    openBtn.disabled = false;
   }
 }
 
 openBtn.addEventListener('click', () => openShare());
-
-if (passwordForm) {
-  passwordForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (openInFlight) return;
-
-    const code = pendingCode || readCode();
-    const password = unlockPasswordInput.value;
-
-    if (code.length !== codeBoxes.length) {
-      showToast('Enter all 4 characters of the code first.', 'error');
-      return;
-    }
-    if (!password) {
-      showToast('Enter the share password to unlock it.', 'error');
-      unlockPasswordInput.focus();
-      return;
-    }
-
-    openInFlight = true;
-    setButtonLoading(unlockBtn, true, 'Unlocking…');
-
-    try {
-      const response = await requestShare(`${encodeURIComponent(code)}/unlock`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ password })
-      });
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          shakePasswordForm();
-          showToast(data.error || 'Incorrect password. Try again.', 'error');
-          unlockPasswordInput.focus();
-          unlockPasswordInput.select();
-          return;
-        }
-        if (response.status === 404) {
-          hidePasswordForm();
-        }
-        showToast(data.error || 'Could not unlock that share.', 'error');
-        return;
-      }
-
-      hidePasswordForm();
-      handleOpenedShare(code, data);
-    } catch (err) {
-      showToast('Network error. Could not unlock the share. Please try again.', 'error');
-    } finally {
-      openInFlight = false;
-      setButtonLoading(unlockBtn, false);
-    }
-  });
-}
+passwordForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!unlockPasswordInput.value) {
+    showToast('Enter the share password to unlock it.', 'error');
+    unlockPasswordInput.focus();
+    return;
+  }
+  openShare(null, unlockPasswordInput.value);
+});
 
 export { openShare };

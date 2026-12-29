@@ -21,7 +21,7 @@ https://github.com/user-attachments/assets/fbb0fafe-fc35-4659-bb4c-75746598eeb3
 
 DropCode is a small self-hosted sharing app: paste text or code, drop a file or an image, and get a 4-character code with a QR code and a direct link. Send the code to anyone — they type it in (or open the link) and get the content instantly, then it expires and disappears.
 
-- 🔤 **Text & code sharing** — up to 200,000 characters, indentation and line breaks kept exactly as written. Received code is syntax-highlighted with line numbers and can be copied or downloaded as `.txt`.
+- 🔤 **Text & code sharing** — up to 200,000 characters, indentation and line breaks kept exactly as written. Code mode detects the language and lets you override it before sharing. Downloads use the selected extension. Text mode always produces `.txt`.
 - 📎 **Files & images** — up to 50 MB; drag & drop, browse or paste a screenshot with `Ctrl+V`. Supported images (`PNG, JPG, GIF, WebP, BMP, AVIF`) show an inline preview when opened.
 - 🏷️ **Optional name** — give each share a name (a separate name per tab). Text/code names appear in My Shares and in the received window bar on your device; file/image names rename the upload, download and `Content-Disposition` (the original extension is kept and blocked extensions are refused).
 - ⏳ **Expiry** — 10 minutes, 1 hour, 1 day or 7 days.
@@ -34,9 +34,9 @@ DropCode is a small self-hosted sharing app: paste text or code, drop a file or 
 
 ## How it works
 
-1. **Send** — pick Text / Code / File / Image, add an optional name, expiry, view limit, burn-after-read and password, then hit **Create share**.
-2. **Share** — you get a 4-character code, QR code and link. Copy either and send it however you like.
-3. **Receive** — type or paste the code (or open the `/?code=XXXX` link) and press **Fetch**. If the share is locked, enter the password inline. Read it, copy it or download it before it expires.
+1. **Send** — pick Text / Code / Files & images, add an optional name, expiry, view limit, burn-after-read and password, then hit **Create share**.
+2. **Share** — you get a 4-character code with letters and digits, QR code and link. Copy either and send it however you like.
+3. **Receive** — type or paste the code (or open the `/?code=XXXX` link). The fourth character opens the share automatically. If the share is locked, enter the password inline. Read it, copy it or download it before it expires.
 
 ## Tech stack
 
@@ -45,10 +45,10 @@ DropCode is a small self-hosted sharing app: paste text or code, drop a file or 
 | Server | Node.js 20+, Express 4, Multer 2 |
 | Storage | `data.json` (atomic writes) + `uploads/` (random file names) |
 | Frontend | HTML, JavaScript modules and Tailwind CSS |
-| CDN (optional) | highlight.js 11.9.0 (code highlighting), qrcode 1.5.1 (QR canvas) |
+| CDN (optional) | qrcode 1.5.1 (QR canvas) |
 | Icons & fonts | Inline SVG icons, Google Fonts with system fallbacks |
 
-If the CDNs are unreachable, the app still works: code is shown without highlighting, copy/download still work through the clipboard fallback, and everything else keeps functioning.
+If the CDNs are unreachable, the app still works: the QR canvas uses a fallback. Language detection and highlighting run locally with Highlight.js.
 
 ## Getting started
 
@@ -107,6 +107,7 @@ curl http://localhost:3000/api/share/K7QX
   "code": "K7QX",
   "type": "text",
   "text": "hello from DropCode",
+  "language": "plaintext",
   "file": null,
   "accessToken": null,
   "viewCount": 1,
@@ -115,13 +116,15 @@ curl http://localhost:3000/api/share/K7QX
 }
 ```
 
+For text and code shares, the optional `language` field defaults to `plaintext`. The browser uses it to choose the highlight grammar and download extension.
+
 For file shares, `type` is `"file"`, `text` is `null`, `file` is `{ "name", "size", "mime" }`, and `accessToken` is required for `/download` (valid for 10 minutes).
 
 ## Rules & limits
 
 | Rule | Value |
 | --- | --- |
-| Code format | 4 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no `I`, `L`, `O`, `0`, `1`), case-insensitive |
+| Code format | 4 characters with at least one letter and one digit from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no `I`, `L`, `O`, `0`, `1`), case-insensitive |
 | Expiry options | `10`, `60`, `1440`, `10080` minutes (default `60`) |
 | Max views | `0` (unlimited), `1` or `5`. `burnAfterRead: true` forces `1` |
 | Text size | 200,000 characters max |

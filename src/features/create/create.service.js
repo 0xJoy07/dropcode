@@ -3,23 +3,11 @@ const { CODE_ALPHABET } = require('../../config');
 const { db, saveData } = require('../../shared/dataStore');
 const { sha256, hashPassword } = require('../../shared/crypto');
 
-function generateCode() {
-  let code = '';
-  while (code.length < 4) {
-    const bytes = crypto.randomBytes(8);
-    for (const byte of bytes) {
-      if (byte < 248) {
-        code += CODE_ALPHABET[byte % CODE_ALPHABET.length];
-        if (code.length === 4) break;
-      }
-    }
-  }
-  return code;
-}
-
 function generateUniqueCode() {
   for (let attempt = 0; attempt < 200; attempt += 1) {
-    const code = generateCode();
+    let code = '';
+    for (let i = 0; i < 4; i++) code += CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)];
+    if (!/[A-Z]/.test(code) || !/[0-9]/.test(code)) continue;
     if (!db.shares[code]) return code;
   }
   throw new Error('Could not generate a unique code');
@@ -45,6 +33,7 @@ function createShare(fields, options) {
   if (options.password) Object.assign(share, hashPassword(options.password));
   if (fields.type === 'text') {
     share.text = fields.text;
+    share.language = fields.language;
   } else {
     share.originalName = fields.originalName;
     share.storedName = fields.storedName;

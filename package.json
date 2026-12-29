@@ -15,6 +15,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@highlightjs/cdn-assets": "^11.13.0",
     "@tailwindcss/cli": "^4.3.5",
     "express": "^4.21.2",
     "multer": "^2.0.2",

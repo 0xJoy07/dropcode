@@ -10,8 +10,47 @@ const codeBoxes = $$('.code-box');
 const clearCodeBtn = $('#clearCodeBtn');
 const pasteCodeBtn = $('#pasteCodeBtn');
 
-const demoCodeBtn = $('#demoCodeBtn');
 const swapBtn = $('#swapBtn');
+const row = $('.code-row');
+const lens = $('.code-lens');
+const hint = $('#codeStatus');
+const idleHint = hint.textContent;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+// Adapted from Liquid Glass OTP by @pedro21062014.
+function moveLens(box) {
+  const slot = box.parentElement;
+  lens.style.width = slot.offsetWidth + 8 + 'px';
+  lens.style.height = slot.offsetHeight + 8 + 'px';
+  lens.style.transform = 'translateX(' + (slot.offsetLeft - 4) + 'px)';
+}
+
+new ResizeObserver(() => {
+  if (codeBoxes.includes(document.activeElement)) moveLens(document.activeElement);
+}).observe(row);
+
+function setVerification(state, message = idleHint) {
+  row.dataset.state = state;
+  hint.textContent = message;
+  if (state === 'idle') $('#openBtn .btn-label').textContent = 'Fetch';
+  const busy = state === 'verifying';
+  row.setAttribute('aria-busy', String(busy));
+  for (const box of codeBoxes) {
+    box.readOnly = busy;
+    box.setAttribute('aria-invalid', String(state === 'error'));
+  }
+  clearCodeBtn.disabled = busy;
+  pasteCodeBtn.disabled = busy;
+}
+
+function edited() {
+  if (pendingCode) hidePasswordForm();
+  setVerification('idle');
+  if (!reducedMotion.matches) {
+    lens.animate([{ scale: '1' }, { scale: '1.15 0.95' }, { scale: '0.98 1.03' }, { scale: '1' }], 280);
+  }
+  if (readCode().length === codeBoxes.length) openShare();
+}
 
 function readCode() {
   return codeBoxes.map((box) => sanitizeCodePart(box.value).slice(-1)).join('');
@@ -40,21 +79,13 @@ function distributeCode(startIndex, raw) {
 codeBoxes.forEach((box, index) => {
   box.addEventListener('input', () => {
     const clean = sanitizeCodePart(box.value);
-    if (!clean) {
-      box.value = '';
-      return;
-    }
-    box.value = clean.slice(0, 1);
-    if (clean.length > 1) {
-      distributeCode(index, clean);
-      return;
-    }
-    if (index < codeBoxes.length - 1) {
-      codeBoxes[index + 1].focus();
-    }
+    box.value = '';
+    distributeCode(index, clean);
+    edited();
   });
 
   box.addEventListener('keydown', (event) => {
+    if (box.readOnly) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
 
     if (event.key === 'Escape') {
@@ -78,6 +109,7 @@ codeBoxes.forEach((box, index) => {
       if (box.value && selectedAll) {
         event.preventDefault();
         box.value = '';
+        edited();
         if (index > 0) {
           codeBoxes[index - 1].focus();
           codeBoxes[index - 1].select();
@@ -85,6 +117,7 @@ codeBoxes.forEach((box, index) => {
       } else if (!box.value && index > 0) {
         event.preventDefault();
         codeBoxes[index - 1].value = '';
+        edited();
         codeBoxes[index - 1].focus();
       }
       return;
@@ -104,17 +137,17 @@ codeBoxes.forEach((box, index) => {
   box.addEventListener('paste', (event) => {
     event.preventDefault();
     const clipboard = event.clipboardData || window.clipboardData;
-    const pasted = sanitizeCodePart(clipboard ? clipboard.getData('text') : '');
-    if (!pasted) return;
-    if (pasted.length >= codeBoxes.length) {
-      fillCode(pasted.slice(0, codeBoxes.length));
-      codeBoxes[codeBoxes.length - 1].focus();
-    } else {
-      distributeCode(index, pasted);
-    }
+    if (box.readOnly) return;
+    const raw = clipboard?.getData('text') || '';
+    const full = extractCodeFromText(raw);
+    if (full) distributeCode(0, full);
+    else if (/^[a-z0-9]{1,3}$/i.test(raw)) distributeCode(index, raw);
+    else return;
+    edited();
   });
 
   box.addEventListener('focus', () => {
+    moveLens(box);
     box.select();
   });
 });
@@ -123,6 +156,7 @@ function clearCodeEntry() {
   const hadCode = codeBoxes.some((box) => box.value) || Boolean(passwordForm && !passwordForm.hidden);
   hidePasswordForm();
   fillCode('');
+  setVerification('idle');
   const firstBox = codeBoxes[0];
   if (firstBox) {
     firstBox.focus({ preventScroll: true });
@@ -186,10 +220,11 @@ async function pasteCodeFromClipboard() {
       lastBox.focus({ preventScroll: true });
       lastBox.select();
     }
-    showToast(`Pasted code ${code} — press Fetch to open it.`, 'info');
+    edited();
   } finally {
     pasteInFlight = false;
-    if (pasteCodeBtn) setButtonLoading(pasteCodeBtn, false);
+    setButtonLoading(pasteCodeBtn, false);
+    pasteCodeBtn.disabled = row.dataset.state === 'verifying';
   }
 }
 
@@ -199,19 +234,6 @@ if (clearCodeBtn) {
 
 if (pasteCodeBtn) {
   pasteCodeBtn.addEventListener('click', pasteCodeFromClipboard);
-}
-
-if (demoCodeBtn) {
-  demoCodeBtn.addEventListener('click', () => {
-    hidePasswordForm();
-    fillCode('K7QX');
-    const lastBox = codeBoxes[codeBoxes.length - 1];
-    if (lastBox) {
-      lastBox.focus();
-      lastBox.select();
-    }
-    showToast('K7QX is a sample code — create a share to get a live one.', 'info');
-  });
 }
 
 if (swapBtn) {
@@ -226,4 +248,4 @@ if (swapBtn) {
   });
 }
 
-export { codeBoxes, readCode, fillCode };
+export { setVerification, codeBoxes, readCode, fillCode };

@@ -37,6 +37,31 @@ function upload(name) {
   return fetch(base + 'file', { method: 'POST', body });
 }
 
+test('health, page and local highlighting assets are served', async () => {
+  const origin = new URL(base).origin;
+  assert.deepEqual(await (await fetch(origin + '/api/health')).json(), { ok: true });
+  for (const route of ['/', '/vendor/highlight.min.js', '/vendor/atom-one-dark.min.css']) {
+    const response = await fetch(origin + route);
+    assert.equal(response.status, 200);
+    assert.ok((await response.text()).length);
+  }
+  assert.equal((await fetch(origin + '/data.json')).status, 404);
+});
+
+test('shares use mixed four-character codes and preserve language after unlock', async () => {
+  const text = '<div>Hello</div>';
+  for (const language of ['html', 'css', undefined]) {
+    const created = await post('text', { text, language, password: 'secret' });
+    const { code } = await created.json();
+    assert.match(code, /^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{4}$/);
+    const opened = await post(code.toLowerCase() + '/unlock', { password: 'secret' });
+    const data = await opened.json();
+    assert.equal(data.language, language || 'plaintext');
+    assert.equal(data.text, text);
+  }
+  assert.equal((await post('text', { text, language: '../bad' })).status, 400);
+});
+
 test('create rejects empty text, invalid options and blocked uploads', async () => {
   assert.equal((await post('text', { text: ' ' })).status, 400);
   assert.equal((await post('text', { text: 'ok', maxViews: 2 })).status, 400);

@@ -1,11 +1,11 @@
-import { $ } from '../../shared/config.js';
-import { dropZone, fileInput, selectedFileEl, selectedFile } from './filePicker.js';
+import { detectLanguage } from '../../shared/language.js';
+import { $, LANG_INFO } from '../../shared/config.js';
+import { dropZone, selectedFileEl, selectedFile } from './filePicker.js';
 
 const sendCard = $('#sendCard');
 const textTab = $('#textTab');
 const codeTab = $('#codeTab');
 const fileTab = $('#fileTab');
-const imageTab = $('#imageTab');
 const textPane = $('#textPane');
 const editorArea = $('#editorArea');
 const sendText = $('#sendText');
@@ -20,44 +20,35 @@ let activeTab = 'text';
 
 let gutterLines = 0;
 
-const EDITOR_MODES = {
-  text: {
-    name: 'note.txt',
-    meta: 'UTF-8',
-    placeholder: 'Paste text, code or a secret note here…\n\nIndentation is kept exactly as written.'
-  },
-  code: {
-    name: 'snippet.py',
-    meta: 'Python · UTF-8',
-    placeholder: '# Paste a code snippet here…\n\ndef hello(name):\n    return f"Hello, {name}!"'
-  }
-};
+const language = $('#language');
+const filePane = $('#filePane');
+for (const [id, [label]] of Object.entries(LANG_INFO).sort((a, b) => a[1][0].localeCompare(b[1][0]))) {
+  language.add(new Option(label, id));
+}
+
+function currentLanguage() {
+  return activeTab === 'code' ? language.value || detectLanguage(sendText.value) : 'plaintext';
+}
+
 const EDITOR_HINTS = {
   text: 'Indentation and line breaks are kept exactly as written • up to 200,000 characters.',
-  code: 'Paste any language — it is shared exactly as written • up to 200,000 characters.',
+  code: 'Language is detected automatically. Choose a language above to override it.',
   file: 'Files up to 50 MB. Executables and scripts like .exe, .bat or .sh are blocked.',
-  image: 'Images up to 50 MB. PNG, JPG, GIF, WebP, BMP and AVIF show a preview when opened.'
 };
 const NAME_PLACEHOLDERS = {
   text: 'Optional — e.g. meeting notes',
-  code: 'Optional — e.g. auth-helper.py',
+  code: 'Optional — e.g. auth-helper',
   file: 'Optional — rename this file',
-  image: 'Optional — rename this image'
 };
 
-const shareNames = { text: '', code: '', file: '', image: '' };
+const shareNames = { text: '', code: '', file: '' };
 
-const TAB_BUTTONS = { text: textTab, code: codeTab, file: fileTab, image: imageTab };
+const TAB_BUTTONS = { text: textTab, code: codeTab, file: fileTab };
 const isTextMode = () => activeTab === 'text' || activeTab === 'code';
 
 function syncFilePane() {
-  if (isTextMode()) {
-    dropZone.hidden = false;
-    selectedFileEl.hidden = true;
-  } else {
-    dropZone.hidden = Boolean(selectedFile);
-    selectedFileEl.hidden = !selectedFile;
-  }
+  dropZone.hidden = Boolean(selectedFile);
+  selectedFileEl.hidden = !selectedFile;
 }
 
 function currentShareName() {
@@ -66,9 +57,10 @@ function currentShareName() {
 
 function syncEditorName() {
   if (!isTextMode()) return;
-  const mode = EDITOR_MODES[activeTab];
+  const [label, filename] = LANG_INFO[currentLanguage()];
+  editorFileMeta.textContent = activeTab === 'code' ? label : 'UTF-8';
   const custom = currentShareName();
-  editorFileName.textContent = custom || mode.name;
+  editorFileName.textContent = custom || filename;
   editorFileName.title = custom ? `Custom name: ${custom}` : '';
 }
 
@@ -85,24 +77,24 @@ function setActiveTab(tab) {
   Object.keys(TAB_BUTTONS).forEach((key) => {
     const button = TAB_BUTTONS[key];
     const on = key === activeTab;
+    button.tabIndex = on ? 0 : -1;
     button.classList.toggle('active', on);
     button.setAttribute('aria-selected', on ? 'true' : 'false');
   });
 
+  filePane.hidden = textMode;
   textPane.hidden = !textMode;
   editorArea.classList.toggle('mode-text', textMode);
   editorArea.classList.toggle('mode-file', !textMode);
 
   if (textMode) {
-    const mode = EDITOR_MODES[activeTab];
-    editorFileMeta.textContent = mode.meta;
-    sendText.placeholder = mode.placeholder;
+    language.hidden = activeTab !== 'code';
+    sendText.placeholder = activeTab === 'code' ? 'Paste your code here...' : 'Paste or type your text here...';
     textPane.setAttribute('aria-labelledby', activeTab === 'code' ? 'codeTab' : 'textTab');
     syncEditorName();
   }
 
   syncNameInput();
-  fileInput.accept = activeTab === 'image' ? 'image/*' : '';
   editorHint.textContent = EDITOR_HINTS[activeTab];
   syncFilePane();
 }
@@ -121,10 +113,28 @@ function updateEditorGutter() {
 sendText.addEventListener('input', updateEditorGutter);
 sendText.addEventListener('scroll', () => { editorGutter.scrollTop = sendText.scrollTop; });
 
-textTab.addEventListener('click', () => setActiveTab('text'));
-codeTab.addEventListener('click', () => setActiveTab('code'));
-fileTab.addEventListener('click', () => setActiveTab('file'));
-imageTab.addEventListener('click', () => setActiveTab('image'));
+const tabs = Object.keys(TAB_BUTTONS);
+for (const [index, tab] of tabs.entries()) {
+  TAB_BUTTONS[tab].addEventListener('click', () => setActiveTab(tab));
+  TAB_BUTTONS[tab].addEventListener('keydown', event => {
+    const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    setActiveTab(tabs[(next + tabs.length) % tabs.length]);
+    TAB_BUTTONS[activeTab].focus();
+  });
+}
+
+let detectionTimer;
+language.addEventListener('change', syncEditorName);
+sendText.addEventListener('input', () => {
+  clearTimeout(detectionTimer);
+  if (activeTab === 'code' && !language.value) detectionTimer = setTimeout(syncEditorName, 180);
+});
+
+function resetLanguage() {
+  language.value = '';
+}
 
 if (shareNameInput) {
   shareNameInput.addEventListener('input', () => {
@@ -133,4 +143,4 @@ if (shareNameInput) {
   });
 }
 
-export { sendText, activeTab, isTextMode, syncFilePane, setActiveTab, shareNameInput, shareNames, currentShareName, syncEditorName, updateEditorGutter, sendCard };
+export { currentLanguage, resetLanguage, sendText, activeTab, isTextMode, syncFilePane, setActiveTab, shareNameInput, shareNames, currentShareName, syncEditorName, updateEditorGutter, sendCard };

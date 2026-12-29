@@ -20,7 +20,11 @@ router.post('/text', rateLimit('create'), (req, res, next) => {
     }
 
     const options = parseShareOptions(body);
-    const { share, creatorToken } = createShare({ type: 'text', text: body.text }, options);
+    const { language = 'plaintext' } = body;
+    if (typeof language !== 'string' || !/^[a-z]{1,24}$/.test(language)) {
+      throw new HttpError(400, 'Invalid language identifier.');
+    }
+    const { share, creatorToken } = createShare({ type: 'text', text: body.text, language }, options);
     res.status(201).json({ code: share.code, expiresAt: share.expiresAt, creatorToken });
   } catch (err) {
     next(err);

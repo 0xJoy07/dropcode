@@ -20,7 +20,7 @@ function normalizeMyShare(raw) {
 
   const type = raw.type === 'file' ? 'file' : 'text';
   let kind = 'text';
-  if (raw.kind === 'image' || raw.kind === 'file' || raw.kind === 'text') kind = raw.kind;
+  if (raw.kind === 'code' || raw.kind === 'image' || raw.kind === 'file' || raw.kind === 'text') kind = raw.kind;
   else if (type === 'file') kind = 'file';
 
   const burnAfterRead = Boolean(raw.burnAfterRead);
@@ -102,6 +102,7 @@ function syncMyShareViews(code, data) {
 }
 
 function shareTypeLabel(entry) {
+  if (entry.kind === 'code') return 'Code';
   if (entry.kind === 'image') return 'Image';
   if (entry.kind === 'file') return 'File';
   return 'Text';

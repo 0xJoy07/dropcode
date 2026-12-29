@@ -10,6 +10,7 @@ function publicSharePayload(share, accessToken) {
     code: share.code,
     type: share.type,
     text: share.type === 'text' ? share.text : null,
+    language: share.language,
     file: share.type === 'file'
       ? { name: share.originalName, size: share.size, mime: share.mime }
       : null,
